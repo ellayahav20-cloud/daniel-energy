@@ -109,7 +109,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .bigact b{font-size:1.1rem;line-height:1.2}
 .bigact small{font-weight:700;font-size:.82rem;opacity:.85;font-variant-numeric:tabular-nums}
 .a-meal{background:linear-gradient(180deg,#ffd27a,#ffb347);min-height:96px}.a-meal .em{font-size:3rem}.a-meal b{font-size:1.3rem}
-.a-meal input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.a-meal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:200px;z-index:2}
 .a-water{background:linear-gradient(180deg,#bfe8ff,#7fd0ff);flex-direction:column;align-items:flex-start}
 .a-sport{background:linear-gradient(180deg,#c8f5c0,#86e07a);flex-direction:column;align-items:flex-start}
 .two .bigact{gap:6px}
@@ -309,7 +309,7 @@ th{font-weight:800;background:var(--panel)}
       <div class="bar" id="eggBar" aria-label="התקדמות לשלב הבא"></div>
     </div>
 
-    <label class="bigact a-meal" for="mealCam"><span class="em">📸</span><span class="bt"><b>צילמתי מה אכלתי</b><small id="aMeal"></small></span><input type="file" id="mealCam" accept="image/*" capture="environment"></label>
+    <label class="bigact a-meal"><span class="em">📸</span><span class="bt"><b>צילמתי מה אכלתי</b><small id="aMeal"></small></span><input type="file" id="mealCam" accept="image/*" capture="environment"></label>
     <div class="two">
       <button class="bigact a-water" id="cupBtn"><span class="em">💧</span><span class="bt"><b>שתיתי כוס מים</b><small id="aWater"></small></span><span class="cups mini" id="cupRow"></span></button>
       <button class="bigact a-sport" id="sportBtn"><span class="em">🏅</span><span class="bt"><b>עשיתי ספורט</b><small id="aSport"></small></span></button>
