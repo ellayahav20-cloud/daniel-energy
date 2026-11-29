@@ -710,7 +710,7 @@ function dayHasFood(d){return ((d&&d.meals)||[]).some(m=>(m.items||[]).length);}
 /* OpenAI photo analysis (key lives only on this device) */
 const KEYLS="daniel-openai-key";
 function aiKey(){try{return localStorage.getItem(KEYLS)||"";}catch(e){return "";}}
-const WORKER_URL_LS="daniel-worker-url";const DEFAULT_WORKER="";
+const WORKER_URL_LS="daniel-worker-url";const DEFAULT_WORKER="https://daniel-food.ellayahav20.workers.dev";
 function workerUrl(){try{return localStorage.getItem(WORKER_URL_LS)||DEFAULT_WORKER;}catch(e){return DEFAULT_WORKER;}}
 function aiReady(){return !!(workerUrl()||aiKey());}
 function normItems(out){const cats=FCATS.map(c=>c[0]);const num=x=>Math.max(0,Math.min(5000,Number(x)||0));
