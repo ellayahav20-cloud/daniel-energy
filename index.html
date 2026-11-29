@@ -823,7 +823,7 @@ function addSport(){const a={id:uid(),k:"sport",min:0,t:Date.now()};const gain=w
 function busy(on,text){let b=$("#busy");if(!on){if(b)b.remove();return;}if(!b){b=el("div",{id:"busy",class:"busy"},el("div",{class:"spinblock"}),el("p"));document.body.append(b);}b.querySelector("p").textContent=text;}
 async function mealPhoto(file){if(!file)return;
   if(!aiKey()){const m={id:uid(),kind:defaultMeal(),items:[],t:Date.now()};const gain=withEnergy(()=>{day().meals.push(m);});touchDay(today());renderAll();
-    rewardUndo(gain,pick(PRAISE.meal),"כדי שאוכל לחשב קלוריות מהתמונה, צריך לבקש מאמא להפעיל את זיהוי האוכל באזור ההורים.",()=>{const d=day();d.meals=d.meals.filter(x=>x.id!==m.id);touchDay(today());});return;}
+    rewardUndo(gain,pick(PRAISE.meal),"הארוחה נרשמה! כדי לחשב קלוריות צריך מפתח OpenAI, ולא נמצא מפתח בטלפון הזה. אמא יכולה להוסיף אותו באזור ההורים 🔒.",()=>{const d=day();d.meals=d.meals.filter(x=>x.id!==m.id);touchDay(today());});return;}
   busy(true,"🤖 בודק מה יש בצלחת...");
   let items;try{const img=await compress(file,640,.7);items=await aiAnalyze(img.url);}catch(e){busy(false);reward(0,"לא הצלחתי לזהות את האוכל 😕",aiErr(e)||"נסה לצלם שוב, קרוב יותר לצלחת ועם אור.");return;}
   busy(false);
@@ -944,11 +944,13 @@ $("#dlCsv").addEventListener("click",async()=>{const msg=$("#exportMsg");let dl=
   try{await dl.save({filename:"daniel-report-"+today()+".csv",data:csv()});msg.textContent="הקובץ נשמר.";}catch(e){msg.textContent=e&&e.code==="declined"?"השמירה בוטלה.":"לא הצלחתי לשמור את הקובץ כאן. אפשר להשתמש בכפתור ההעתקה.";}});
 $("#copySum").addEventListener("click",()=>{const t=summary();const msg=$("#exportMsg");const fb=()=>{const ta=$("#sumFallback");ta.hidden=false;ta.value=t;ta.focus();ta.select();msg.textContent="סמנו את הטקסט והעתיקו.";};
   try{navigator.clipboard.writeText(t).then(()=>{msg.textContent="הסיכום הועתק. אפשר להדביק בווטסאפ.";},fb);}catch(e){fb();}});
-function keyStatus(){$("#keyMsg").textContent=aiKey()?"✓ מחובר. כל צילום צלחת מזוהה אוטומטית.":"לא מחובר. הבחירה מהרשימה עובדת כרגיל.";$("#setKey").value="";}
-$("#saveKey").addEventListener("click",()=>{const v=$("#setKey").value.trim();if(!/^sk-/.test(v)){$("#keyMsg").textContent="המפתח צריך להתחיל ב־sk-";return;}try{localStorage.setItem(KEYLS,v);}catch(e){}keyStatus();});
+function keyStatus(){const k=aiKey();$("#keyMsg").textContent=k?("✓ מחובר בטלפון הזה (מפתח שמסתיים ב־"+k.slice(-4)+"). כל צילום צלחת מזוהה אוטומטית."):"✗ אין מפתח שמור בטלפון הזה. הדביקו אותו ולחצו על \"שמירת מפתח\".";$("#setKey").value="";}
+function trySaveKey(){const v=$("#setKey").value.replace(/\s+/g,"");if(!v)return true;if(!/^sk-/.test(v)){$("#keyMsg").textContent="המפתח צריך להתחיל ב־sk-. ודאו שהעתקתם אותו במלואו.";return false;}try{localStorage.setItem(KEYLS,v);}catch(e){$("#keyMsg").textContent="הדפדפן לא מאפשר לשמור. אם זה מצב גלישה פרטית, פתחו בחלון רגיל.";return false;}keyStatus();return true;}
+$("#saveKey").addEventListener("click",trySaveKey);
+$("#setKey").addEventListener("change",trySaveKey);
 $("#delKey").addEventListener("click",()=>{try{localStorage.removeItem(KEYLS);}catch(e){}keyStatus();});
 function fillSettings(){keyStatus();$("#setName").value=S.profile.name;$("#setWater").value=S.profile.goals.water;$("#setSteps").value=S.profile.goals.steps;$("#setVeg").value=S.profile.goals.veg;$("#setDay").value=String(S.profile.weighDay);}
-$("#saveSet").addEventListener("click",()=>{const p=S.profile;p.name=($("#setName").value||"דניאל").slice(0,20);p.goals.water=Math.max(1,Math.min(15,Number($("#setWater").value)||10));p.goals.steps=Math.max(1000,Math.min(30000,Number($("#setSteps").value)||10000));p.goals.veg=Math.max(1,Math.min(5,Number($("#setVeg").value)||2));p.weighDay=Number($("#setDay").value);touchProfile();renderAll();$("#saveSet").textContent="נשמר ✓";setTimeout(()=>$("#saveSet").textContent="שמירת הגדרות",1500);});
+$("#saveSet").addEventListener("click",()=>{trySaveKey();const p=S.profile;p.name=($("#setName").value||"דניאל").slice(0,20);p.goals.water=Math.max(1,Math.min(15,Number($("#setWater").value)||10));p.goals.steps=Math.max(1000,Math.min(30000,Number($("#setSteps").value)||10000));p.goals.veg=Math.max(1,Math.min(5,Number($("#setVeg").value)||2));p.weighDay=Number($("#setDay").value);touchProfile();renderAll();$("#saveSet").textContent="נשמר ✓";setTimeout(()=>$("#saveSet").textContent="שמירת הגדרות",1500);});
 
 /* ---------- boot ---------- */
 initWorld();
