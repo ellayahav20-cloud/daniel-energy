@@ -380,6 +380,7 @@ th{font-weight:800;background:var(--panel)}
         <div class="set-row"><label for="setDay">יום הבדיקה השבועית</label><select id="setDay"><option value="0">ראשון</option><option value="1">שני</option><option value="2">שלישי</option><option value="3">רביעי</option><option value="4">חמישי</option><option value="5">שישי</option><option value="6">שבת</option></select></div>
         <button class="btn blue wide" id="saveSet">שמירת הגדרות</button>
         <h2 style="margin-top:18px">זיהוי אוכל מהתמונה (OpenAI)</h2>
+        <p class="note" id="workerMsg"></p>
         <p class="note">מדביקים כאן מפתח API של OpenAI. המפתח נשמר רק בטלפון הזה ולא נשלח לשום מקום חוץ מ־OpenAI. בלי מפתח, דניאל בוחר את המאכלים מהרשימה.</p>
         <input id="setKey" type="password" autocomplete="off" placeholder="sk-..." style="width:100%;border:2px solid var(--ink);border-radius:10px;padding:10px;font-weight:700;direction:ltr;margin:6px 0">
         <div style="display:flex;gap:8px"><button class="btn mint" style="flex:1" id="saveKey">שמירת מפתח</button><button class="btn white" style="flex:1" id="delKey">מחיקת מפתח</button></div>
@@ -709,7 +710,15 @@ function dayHasFood(d){return ((d&&d.meals)||[]).some(m=>(m.items||[]).length);}
 /* OpenAI photo analysis (key lives only on this device) */
 const KEYLS="daniel-openai-key";
 function aiKey(){try{return localStorage.getItem(KEYLS)||"";}catch(e){return "";}}
-async function aiAnalyze(dataUrl){const key=aiKey();if(!key)throw{code:"nokey"};
+const WORKER_URL_LS="daniel-worker-url";const DEFAULT_WORKER="";
+function workerUrl(){try{return localStorage.getItem(WORKER_URL_LS)||DEFAULT_WORKER;}catch(e){return DEFAULT_WORKER;}}
+function aiReady(){return !!(workerUrl()||aiKey());}
+function normItems(out){const cats=FCATS.map(c=>c[0]);const num=x=>Math.max(0,Math.min(5000,Number(x)||0));
+  return ((out&&out.items)||[]).slice(0,10).map(it=>({n:String(it.name||"מאכל").slice(0,40),por:String(it.portion||"").slice(0,30),cat:cats.includes(it.category)?it.category:"carb",q:1,ai:1,
+    v:{kcal:num(it.kcal),p:num(it.protein_g),fib:num(it.fiber_g),ca:num(it.calcium_mg),fe:num(it.iron_mg),c:num(it.vitamin_c_mg),a:num(it.vitamin_a_ug)}}));}
+async function aiAnalyze(dataUrl){const wu=workerUrl();
+  if(wu){const res=await fetch(wu,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image:dataUrl})});if(!res.ok)throw{code:res.status===429?429:"srv"};return normItems(await res.json());}
+  const key=aiKey();if(!key)throw{code:"nokey"};
   const prompt="You are a pediatric nutrition helper. Look at this photo of a plate eaten by an 8-year-old boy in Israel. List each food you can see with a realistic portion for a child. Reply ONLY with JSON: {\"items\":[{\"name\":\"Hebrew food name\",\"portion\":\"short Hebrew portion\",\"category\":\"prot|dairy|carb|veg|fruit|snack|drink\",\"kcal\":0,\"protein_g\":0,\"fiber_g\":0,\"calcium_mg\":0,\"iron_mg\":0,\"vitamin_c_mg\":0,\"vitamin_a_ug\":0}]}. If the photo shows no food, return {\"items\":[]}.";
   const res=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
     body:JSON.stringify({model:"gpt-4o-mini",response_format:{type:"json_object"},max_tokens:700,messages:[{role:"user",content:[{type:"text",text:prompt},{type:"image_url",image_url:{url:dataUrl,detail:"low"}}]}]})});
@@ -822,7 +831,7 @@ function addSport(){const a={id:uid(),k:"sport",min:0,t:Date.now()};const gain=w
   rewardUndo(gain,pick(PRAISE.act),"אחרי אימון כדאי לשתות כוס מים ולאכול משהו עם חלבון 💧💪",()=>{const d=day();d.acts=d.acts.filter(x=>x.id!==a.id);touchDay(today());});}
 function busy(on,text){let b=$("#busy");if(!on){if(b)b.remove();return;}if(!b){b=el("div",{id:"busy",class:"busy"},el("div",{class:"spinblock"}),el("p"));document.body.append(b);}b.querySelector("p").textContent=text;}
 async function mealPhoto(file){if(!file)return;
-  if(!aiKey()){const m={id:uid(),kind:defaultMeal(),items:[],t:Date.now()};const gain=withEnergy(()=>{day().meals.push(m);});touchDay(today());renderAll();
+  if(!aiReady()){const m={id:uid(),kind:defaultMeal(),items:[],t:Date.now()};const gain=withEnergy(()=>{day().meals.push(m);});touchDay(today());renderAll();
     rewardUndo(gain,pick(PRAISE.meal),"הארוחה נרשמה! כדי לחשב קלוריות צריך מפתח OpenAI, ולא נמצא מפתח בטלפון הזה. אמא יכולה להוסיף אותו באזור ההורים 🔒.",()=>{const d=day();d.meals=d.meals.filter(x=>x.id!==m.id);touchDay(today());});return;}
   busy(true,"🤖 בודק מה יש בצלחת...");
   let items;try{const img=await compress(file,640,.7);items=await aiAnalyze(img.url);}catch(e){busy(false);reward(0,"לא הצלחתי לזהות את האוכל 😕",aiErr(e)||"נסה לצלם שוב, קרוב יותר לצלחת ועם אור.");return;}
@@ -944,7 +953,7 @@ $("#dlCsv").addEventListener("click",async()=>{const msg=$("#exportMsg");let dl=
   try{await dl.save({filename:"daniel-report-"+today()+".csv",data:csv()});msg.textContent="הקובץ נשמר.";}catch(e){msg.textContent=e&&e.code==="declined"?"השמירה בוטלה.":"לא הצלחתי לשמור את הקובץ כאן. אפשר להשתמש בכפתור ההעתקה.";}});
 $("#copySum").addEventListener("click",()=>{const t=summary();const msg=$("#exportMsg");const fb=()=>{const ta=$("#sumFallback");ta.hidden=false;ta.value=t;ta.focus();ta.select();msg.textContent="סמנו את הטקסט והעתיקו.";};
   try{navigator.clipboard.writeText(t).then(()=>{msg.textContent="הסיכום הועתק. אפשר להדביק בווטסאפ.";},fb);}catch(e){fb();}});
-function keyStatus(){const k=aiKey();$("#keyMsg").textContent=k?("✓ מחובר בטלפון הזה (מפתח שמסתיים ב־"+k.slice(-4)+"). כל צילום צלחת מזוהה אוטומטית."):"✗ אין מפתח שמור בטלפון הזה. הדביקו אותו ולחצו על \"שמירת מפתח\".";$("#setKey").value="";}
+function keyStatus(){const wu=workerUrl();$("#workerMsg").textContent=wu?"✓ הזיהוי עובד דרך השרת המאובטח, בכל טלפון. אין צורך במפתח כאן.":"";const k=aiKey();$("#keyMsg").textContent=k?("✓ מחובר בטלפון הזה (מפתח שמסתיים ב־"+k.slice(-4)+"). כל צילום צלחת מזוהה אוטומטית."):"✗ אין מפתח שמור בטלפון הזה. הדביקו אותו ולחצו על \"שמירת מפתח\".";$("#setKey").value="";}
 function trySaveKey(){const v=$("#setKey").value.replace(/\s+/g,"");if(!v)return true;if(!/^sk-/.test(v)){$("#keyMsg").textContent="המפתח צריך להתחיל ב־sk-. ודאו שהעתקתם אותו במלואו.";return false;}try{localStorage.setItem(KEYLS,v);}catch(e){$("#keyMsg").textContent="הדפדפן לא מאפשר לשמור. אם זה מצב גלישה פרטית, פתחו בחלון רגיל.";return false;}keyStatus();return true;}
 $("#saveKey").addEventListener("click",trySaveKey);
 $("#setKey").addEventListener("change",trySaveKey);
