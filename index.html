@@ -98,6 +98,25 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .prize.locked .pe{filter:grayscale(1) brightness(.6);opacity:.5}
 .lvbig{font-size:5rem;line-height:1;animation:popPet .6s cubic-bezier(.2,1.6,.4,1)}
 
+/* big actions */
+#app{padding-block:0 calc(24px + env(safe-area-inset-bottom,0px))}
+.lockbtn{cursor:pointer;font-size:1rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bigact{position:relative;display:flex;align-items:center;gap:12px;border:3px solid var(--ink);border-radius:16px;box-shadow:0 6px 0 var(--ink);padding:14px;font-weight:900;text-align:start;min-height:84px;cursor:pointer;transition:transform .08s,box-shadow .08s;color:var(--ink)}
+.bigact:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.bigact .em{font-size:2.4rem;line-height:1;flex:none}
+.bigact .bt{display:flex;flex-direction:column;min-width:0}
+.bigact b{font-size:1.1rem;line-height:1.2}
+.bigact small{font-weight:700;font-size:.82rem;opacity:.85;font-variant-numeric:tabular-nums}
+.a-meal{background:linear-gradient(180deg,#ffd27a,#ffb347);min-height:96px}.a-meal .em{font-size:3rem}.a-meal b{font-size:1.3rem}
+.a-meal input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.a-water{background:linear-gradient(180deg,#bfe8ff,#7fd0ff);flex-direction:column;align-items:flex-start}
+.a-sport{background:linear-gradient(180deg,#c8f5c0,#86e07a);flex-direction:column;align-items:flex-start}
+.two .bigact{gap:6px}
+.undo{display:block;margin:10px auto 0;border:2px solid var(--ink);background:#fff;border-radius:10px;padding:6px 12px;font-weight:800;font-size:.85rem}
+.busy{position:fixed;inset:0;z-index:65;background:rgba(20,30,60,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;font-weight:900;font-size:1.2rem;text-align:center;padding:20px}
+.spinblock{width:56px;height:56px;background:var(--gold);border:4px solid var(--ink);border-radius:8px;animation:spinb 1s ease-in-out infinite}
+@keyframes spinb{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(.8)}100%{transform:rotate(360deg) scale(1)}}
 /* quick panel */
 .qrow{display:flex;align-items:center;gap:12px}
 .cupbtn{flex:none;width:86px;height:96px;border:0;background:none;padding:0;transition:transform .1s}
@@ -279,6 +298,7 @@ th{font-weight:800;background:var(--panel)}
     <div class="hello" id="hello">היי דניאל!</div>
     <div class="pill" title="ימים ברצף"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-6 1-9z" fill="#ff7a2f" stroke="#1d2a4a" stroke-width="1.5"/></svg><span id="streak">0</span></div>
     <div class="pill" title="נקודות אנרגיה"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 1 3 11h6l-1 8 8-10h-6z" fill="#ffd23f" stroke="#1d2a4a" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="energyTotal">0</span></div>
+    <button class="pill lockbtn" id="parentBtn" aria-label="אזור הורים">🔒</button>
   </header>
 
   <!-- HOME -->
@@ -289,84 +309,42 @@ th{font-weight:800;background:var(--panel)}
       <div class="bar" id="eggBar" aria-label="התקדמות לשלב הבא"></div>
     </div>
 
-    <div class="card">
-      <div class="qrow">
-        <button class="cupbtn" id="cupBtn" aria-label="שתיתי כוס מים"></button>
-        <div class="qinfo"><b>כוסות מים היום</b><div class="cupcount"><span id="cupN">0</span> <small>מתוך <span id="cupG">6</span></small></div><div class="cups mini" id="cupRow"></div></div>
-        <button class="btn small white" id="cupMinus" aria-label="הורדת כוס אחת">−1</button>
-      </div>
-      <p class="sub" style="margin-top:8px">שתית כוס מים? לחץ על הכוס!</p>
+    <label class="bigact a-meal" for="mealCam"><span class="em">📸</span><span class="bt"><b>צילמתי מה אכלתי</b><small id="aMeal"></small></span><input type="file" id="mealCam" accept="image/*" capture="environment"></label>
+    <div class="two">
+      <button class="bigact a-water" id="cupBtn"><span class="em">💧</span><span class="bt"><b>שתיתי כוס מים</b><small id="aWater"></small></span><span class="cups mini" id="cupRow"></span></button>
+      <button class="bigact a-sport" id="sportBtn"><span class="em">🏅</span><span class="bt"><b>עשיתי ספורט</b><small id="aSport"></small></span></button>
     </div>
 
     <div class="card">
       <h2>👟 כמה צעדים עשית היום?</h2>
       <div class="steprow"><input class="inp" id="stepsHome" type="number" inputmode="numeric" min="0" max="60000" placeholder="למשל 10000" aria-label="מספר צעדים"><button class="btn mint" id="stepsSave">שמירה</button></div>
-      <p class="sub" id="stepsMsg" style="margin-top:6px"></p>
     </div>
 
-    <button class="btn purple wide sumbtn" data-open="summary">📋 הסיכום היומי שלי</button>
+    <div class="card" id="sumCard">
+      <h2>📋 הסיכום של היום</h2>
+      <div class="kcalbig"><div class="kv" id="kcalToday">0</div><div class="kl">קלוריות שנכנסו לגוף היום</div><small>טווח מומלץ לילד פעיל בגיל 8: 1,600–2,000</small></div>
+      <div class="nbars" id="nbarsHome" style="margin-top:12px"></div>
+      <ul class="insights" id="mealsToday" style="margin-top:10px;font-size:.9rem"></ul>
+      <p class="sub" id="sumTip" style="margin-top:6px;font-weight:700"></p>
+      <p class="note">הערכה לפי התמונה, לא מדידה מדויקת.</p>
+    </div>
 
     <div class="card remind" id="weighRemind" hidden>
       <h2>⭐ בדיקה שבועית</h2>
       <p class="sub" style="margin-bottom:10px">הגיע הזמן לבדיקת הגדילה השבועית. זה לוקח רגע ומביא בונוס אנרגיה!</p>
       <button class="btn purple wide" data-open="weight">לבדיקה השבועית</button>
     </div>
-
-    <div class="card">
-      <h2>המשימות של היום</h2>
-      <div class="missions" id="missions"></div>
-    </div>
-
-    <div class="card tip" id="tipCard"></div>
-  </section>
-
-  <!-- LOG -->
-  <section class="screen" id="s-log" hidden>
-    <div class="card">
-      <h2>מה עשיתי היום?</h2>
-      <div class="grid2">
-        <button class="bigtile t-meal" data-open="meal"><span class="em">📸</span>צילום ארוחה<small id="tMeal"></small></button>
-        <button class="bigtile t-water" data-open="water"><span class="em">💧</span>שתיתי כוס מים<small id="tWater"></small></button>
-        <button class="bigtile t-steps" data-open="steps"><span class="em">👟</span>צעדים<small id="tSteps"></small></button>
-        <button class="bigtile t-act" data-open="act"><span class="em">🏀</span>פעילות ספורט<small id="tAct"></small></button>
-      </div>
-      <button class="btn purple wide sumbtn" data-open="summary" style="margin-top:12px">📋 הסיכום היומי שלי</button>
-      <button class="btn white wide" data-open="weight" style="margin-top:10px">⭐ בדיקה שבועית (משקל)</button>
-    </div>
-    <div class="card">
-      <h2>היומן של היום</h2>
-      <div class="today-list" id="todayList"></div>
-    </div>
-  </section>
-
-  <!-- PETS -->
-  <section class="screen" id="s-pets" hidden>
-    <div class="card">
-      <h2>הפרסים בעולם שלי</h2>
-      <p class="sub" id="petCount" style="margin-bottom:12px"></p>
-      <div class="petgrid" id="petGrid"></div>
-    </div>
-    <div class="card">
-      <h2>איך משיגים עוד אנרגיה?</h2>
-      <div class="today-list">
-        <div class="entry"><div class="ph">💧</div><div class="et"><b>כוס מים</b>+5 אנרגיה</div></div>
-        <div class="entry"><div class="ph">📸</div><div class="et"><b>צילום ארוחה</b>+10, ועוד +6 על ירקות ו־+6 על חלבון</div></div>
-        <div class="entry"><div class="ph">👟</div><div class="et"><b>כל 1,000 צעדים</b>+4, ובונוס +15 כשמגיעים ליעד</div></div>
-        <div class="entry"><div class="ph">🥋</div><div class="et"><b>פעילות ספורט</b>+20 ועוד בונוס לפי הזמן</div></div>
-        <div class="entry"><div class="ph">🏆</div><div class="et"><b>כל המשימות של היום</b>+25 בונוס</div></div>
-      </div>
-    </div>
   </section>
 
   <!-- PARENT -->
   <section class="screen" id="s-parent" hidden>
+    <button class="btn white" id="backHome" style="align-self:flex-start">→ חזרה למשחק</button>
     <div class="card gate" id="gate">
-      <h2>אזור הורים</h2>
-      <p class="sub">כדי להיכנס, פתרו את התרגיל:</p>
-      <p style="font-family:var(--f-display);font-weight:900;font-size:1.8rem;margin:10px 0" id="gateQ"></p>
-      <input class="inp" id="gateA" inputmode="numeric" autocomplete="off" aria-label="תשובה">
+      <h2>🔒 אזור הורים</h2>
+      <p class="sub">הקלידו את הקוד:</p>
+      <input class="inp" id="gateA" type="password" inputmode="numeric" autocomplete="off" aria-label="קוד הורים" style="margin-top:10px;letter-spacing:.3em">
       <button class="btn blue wide" id="gateGo" style="margin-top:10px">כניסה</button>
-      <p class="sub" id="gateErr" style="margin-top:8px" hidden>לא בדיוק. נסו שוב.</p>
+      <p class="sub" id="gateErr" style="margin-top:8px" hidden>הקוד לא נכון.</p>
     </div>
     <div id="parentArea" hidden style="display:flex;flex-direction:column;gap:14px">
       <div class="card">
@@ -383,7 +361,6 @@ th{font-weight:800;background:var(--panel)}
       <div class="card"><h2>צעדים ביום</h2><div class="chart" id="chSteps"></div><div class="chart-read" id="rdSteps"></div></div>
       <div class="card"><h2>כוסות מים ביום</h2><div class="chart" id="chWater"></div><div class="chart-read" id="rdWater"></div></div>
       <div class="card"><h2>משקל שבועי (ק"ג)</h2><p class="sub" style="margin-bottom:6px">מוצג רק לכם. בגיל הזה המטרה היא הרגלים, והמספר הוא רק עוד מדד.</p><div class="chart" id="chWeight"></div><div class="chart-read" id="rdWeight"></div></div>
-      <div class="card"><h2>הארוחות שצולמו</h2><div class="gallery" id="gallery"></div></div>
       <div class="card"><h2>טבלת ימים</h2><div class="tbl-wrap" id="tbl"></div></div>
       <div class="card">
         <h2>ייצוא הדוח</h2>
@@ -413,15 +390,6 @@ th{font-weight:800;background:var(--panel)}
   </section>
 </div>
 
-<nav class="tabs" aria-label="ניווט">
-  <div class="tabs-in" role="tablist">
-    <button class="tab" role="tab" data-tab="home" aria-selected="true"><span class="ti">🏝️</span>העולם</button>
-    <button class="tab plus" role="tab" data-tab="log" aria-selected="false"><span class="ti">➕</span>הוספה</button>
-    <button class="tab" role="tab" data-tab="pets" aria-selected="false"><span class="ti">🏆</span>פרסים</button>
-    <button class="tab" role="tab" data-tab="parent" aria-selected="false"><span class="ti">📊</span>הורים</button>
-  </div>
-</nav>
-
 <div id="modalRoot"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -442,11 +410,11 @@ const EGG_COST=150;
 
 /* ---------- state ---------- */
 const LS="daniel-energy-v1", LSP="daniel-energy-photos-v1";
-function blank(){return{profile:{name:"דניאל",goals:{water:6,steps:10000,veg:2},weighDay:5,pets:[],maxLevel:0,u:0},days:{},weights:{list:[],u:0}};}
+function blank(){return{profile:{name:"דניאל",goals:{water:10,steps:10000,veg:2},weighDay:5,pets:[],maxLevel:0,u:0},days:{},weights:{list:[],u:0}};}
 let S=blank(), PH={};
 try{const raw=localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);S=Object.assign(blank(),p);S.profile=Object.assign(blank().profile,p.profile||{});S.profile.goals=Object.assign(blank().profile.goals,(p.profile||{}).goals||{});}}catch(e){}
-if(S.profile.goals.steps===8000)S.profile.goals.steps=10000;
-try{PH=JSON.parse(localStorage.getItem(LSP)||"{}")||{};}catch(e){PH={};}
+if(S.profile.goals.steps===8000)S.profile.goals.steps=10000;if(S.profile.goals.water===6)S.profile.goals.water=10;
+PH={};try{localStorage.removeItem(LSP);}catch(e){}
 function day(k){k=k||today();if(!S.days[k])S.days[k]={water:0,steps:0,acts:[],meals:[],u:0};return S.days[k];}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}}
 function savePhotos(){try{localStorage.setItem(LSP,JSON.stringify(PH));}catch(e){
@@ -680,7 +648,7 @@ function renderQuick(){const d=S.days[today()]||{};const g=S.profile.goals;const
   const row=$("#cupRow");row.innerHTML="";for(let i=0;i<Math.max(g.water,n);i++)row.append(el("span",{class:"cup"+(i<n?" full":"")}));
   $("#cupMinus").disabled=!n;const si=$("#stepsHome");if(document.activeElement!==si)si.value=d.steps?String(d.steps):"";
   $("#stepsMsg").textContent=d.steps?(d.steps>=g.steps?"🎯 עברת את היעד של "+fmt(g.steps)+" צעדים!":"עוד "+fmt(g.steps-d.steps)+" צעדים ליעד של "+fmt(g.steps)):"היעד היומי: "+fmt(g.steps)+" צעדים. כתוב את המספר מהשעון או מהטלפון.";}
-function renderAll(){renderTop();renderWorldUI();renderQuick();renderMissions();renderTip();$("#weighRemind").hidden=!weighDue();renderLog();renderPets();if(parentOpen)renderReport();}
+function renderAll(){renderTop();renderWorldUI();renderHome();$("#weighRemind").hidden=!weighDue();if(parentOpen)renderReport();}
 
 /* ---------- photos ---------- */
 function photoSrc(m){if(m.url)return m.url;if(m.pid)return "/_blob/"+m.pid;return PH[m.id]||null;}
@@ -785,7 +753,7 @@ function openMeal(){modal(sh=>{let kind=defaultMeal(),photo=null,aiPhoto=null;co
     let nudge=null;if(!items.length)nudge="בפעם הבאה סמן גם מה היה בצלחת, ככה הסיכום היומי יהיה מדויק!";else if(!m.veg&&!m.prot)nudge="בארוחה הבאה נסה להוסיף ירק צבעוני וגם משהו עם חלבון, כמו ביצה או יוגורט. זה בונוס כפול!";else if(!m.veg)nudge="טיפ: ירק אחד בארוחה הבאה (מלפפון, עגבנייה, גזר) נותן עוד +6 אנרגיה 🥦";else if(!m.prot)nudge="טיפ: חלבון בונה שרירים לספורט! ביצה, גבינה, עוף או חומוס 💪";
     reward(gain,(m.veg&&m.prot)?"צלחת של אלופים! גם ירקות וגם חלבון 🌟":pick(PRAISE.meal),nudge);});
 });}
-function addWater(delta){const d=day();const before=d.water||0;const n=Math.max(0,Math.min(20,before+delta));if(n===before)return;
+function addWaterOld(delta){const d=day();const before=d.water||0;const n=Math.max(0,Math.min(20,before+delta));if(n===before)return;
   const gain=withEnergy(()=>{day().water=n;});touchDay(today());renderAll();
   if(delta>0){const g=S.profile.goals.water;const left=g-n;reward(gain,pick(PRAISE.water),left>0?("כוס מספר "+n+"! עוד "+left+" ליעד של היום"):(n===g?"🎯 הגעת ליעד המים של היום!":"כוס מספר "+n+". אלוף השתייה!"));}}
 function openWater(){addWater(1);}
@@ -836,10 +804,47 @@ function openWeight(){modal(sh=>{
 const OPEN={meal:openMeal,water:openWater,steps:openSteps,act:openAct,weight:openWeight,summary:()=>openSummary()};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)OPEN[b.dataset.open]();});
 
-$("#cupBtn").addEventListener("click",()=>addWater(1));
-$("#cupMinus").addEventListener("click",()=>addWater(-1));
+$("#cupBtn").addEventListener("click",addWater);
+$("#sportBtn").addEventListener("click",addSport);
+$("#mealCam").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";mealPhoto(f);});
+$("#parentBtn").addEventListener("click",()=>showTab("parent"));
+$("#backHome").addEventListener("click",()=>showTab("home"));
 $("#stepsSave").addEventListener("click",()=>{$("#stepsHome").blur();saveSteps($("#stepsHome").value);});
 $("#stepsHome").addEventListener("keydown",e=>{if(e.key==="Enter")$("#stepsSave").click();});
+
+/* ---------- simple actions ---------- */
+let undoAct=null;
+function rewardUndo(gain,msg,nudge,undo){reward(gain,msg,nudge);undoAct=undo;const box=$(".reward");if(box&&undo){box.append(el("button",{class:"undo",text:"↩ ביטול (נלחץ בטעות)",onclick:e=>{e.stopPropagation();undo();undoAct=null;box.remove();renderAll();}}));}}
+function addWater(){const d=day();const n=(d.water||0)+1;if(n>25)return;const gain=withEnergy(()=>{day().water=n;});touchDay(today());renderAll();
+  const g=S.profile.goals.water;const left=g-n;
+  rewardUndo(gain,pick(PRAISE.water),left>0?("כוס מספר "+n+"! עוד "+left+" ליעד של היום"):(n===g?"🎯 הגעת ליעד של "+g+" כוסות! אלוף השתייה!":"כוס מספר "+n+". הגוף שלך שמח!"),()=>{day().water=Math.max(0,(day().water||1)-1);touchDay(today());});}
+function addSport(){const a={id:uid(),k:"sport",min:0,t:Date.now()};const gain=withEnergy(()=>{day().acts.push(a);});touchDay(today());renderAll();
+  rewardUndo(gain,pick(PRAISE.act),"אחרי אימון כדאי לשתות כוס מים ולאכול משהו עם חלבון 💧💪",()=>{const d=day();d.acts=d.acts.filter(x=>x.id!==a.id);touchDay(today());});}
+function busy(on,text){let b=$("#busy");if(!on){if(b)b.remove();return;}if(!b){b=el("div",{id:"busy",class:"busy"},el("div",{class:"spinblock"}),el("p"));document.body.append(b);}b.querySelector("p").textContent=text;}
+async function mealPhoto(file){if(!file)return;
+  if(!aiKey()){const m={id:uid(),kind:defaultMeal(),items:[],t:Date.now()};const gain=withEnergy(()=>{day().meals.push(m);});touchDay(today());renderAll();
+    rewardUndo(gain,pick(PRAISE.meal),"כדי שאוכל לחשב קלוריות מהתמונה, צריך לבקש מאמא להפעיל את זיהוי האוכל באזור ההורים.",()=>{const d=day();d.meals=d.meals.filter(x=>x.id!==m.id);touchDay(today());});return;}
+  busy(true,"🤖 בודק מה יש בצלחת...");
+  let items;try{const img=await compress(file,640,.7);items=await aiAnalyze(img.url);}catch(e){busy(false);reward(0,"לא הצלחתי לזהות את האוכל 😕",aiErr(e)||"נסה לצלם שוב, קרוב יותר לצלחת ועם אור.");return;}
+  busy(false);
+  if(!items.length){reward(0,"לא מצאתי אוכל בתמונה 🤔","נסה לצלם שוב, כך שכל הצלחת תיכנס לתמונה.");return;}
+  const t=mealTotals({items});const m={id:uid(),kind:defaultMeal(),items,veg:items.some(x=>x.cat==="veg"),prot:t.p>=6||items.some(x=>x.cat==="prot"),fruit:items.some(x=>x.cat==="fruit"),t:Date.now()};
+  const gain=withEnergy(()=>{day().meals.push(m);});touchDay(today());renderAll();
+  let nudge;if(!m.veg&&!m.prot)nudge="בארוחה הבאה נסה להוסיף ירק צבעוני וגם משהו עם חלבון, כמו ביצה או יוגורט 🥦🥚";else if(!m.veg)nudge="טיפ: ירק אחד בארוחה הבאה (מלפפון, עגבנייה, גזר) נותן עוד אנרגיה 🥦";else if(!m.prot)nudge="טיפ: חלבון בונה שרירים לספורט! ביצה, גבינה, עוף או חומוס 💪";else nudge="צלחת של אלופים! גם ירקות וגם חלבון 🌟";
+  rewardUndo(gain,"זיהיתי: "+items.map(x=>x.n).join(", ")+" · "+fmt(Math.round(t.kcal))+" קלוריות, "+Math.round(t.p)+" גרם חלבון",nudge,()=>{const d=day();d.meals=d.meals.filter(x=>x.id!==m.id);touchDay(today());});}
+function renderHome(){const d=S.days[today()]||{};const g=S.profile.goals;const w=d.water||0,sp=(d.acts||[]).length,ml=(d.meals||[]).length;
+  $("#aWater").textContent=w+" / "+g.water+" כוסות";$("#aSport").textContent=sp?("היום: "+sp+(sp===1?" פעם":" פעמים")):"עוד לא היום";$("#aMeal").textContent=ml?(ml+" ארוחות צולמו היום"):"צלם כל צלחת לפני שאוכלים";
+  const row=$("#cupRow");row.innerHTML="";for(let i=0;i<Math.max(g.water,w);i++)row.append(el("span",{class:"cup"+(i<w?" full":"")}));
+  const si=$("#stepsHome");if(document.activeElement!==si)si.value=d.steps?String(d.steps):"";
+  // calorie summary
+  const t=dayTotals(d);$("#kcalToday").textContent=fmt(Math.round(t.kcal));
+  const bars=$("#nbarsHome");bars.innerHTML="";
+  Object.keys(NUT).forEach(key=>{const N=NUT[key];const val=t[key];const pct=Math.round(val/N.ref*100);const st=pct>=100?"ok":pct>=60?"mid":"low";
+    const fill=el("i",{class:st});fill.style.width=Math.min(100,pct)+"%";
+    bars.append(el("div",{class:"nb"},el("div",{class:"nbt"},el("b",{text:N.n}),el("span",{text:(val<10?Math.round(val*10)/10:Math.round(val))+" / "+N.ref+" "+N.u+(st==="ok"?" ✓":"")})),el("div",{class:"nbar"},fill)));});
+  const ml2=$("#mealsToday");ml2.innerHTML="";(d.meals||[]).forEach(m=>{const mt=mealTotals(m);ml2.append(el("li",{text:(MEALS[m.kind]||"ארוחה")+": "+((m.items||[]).length?m.items.map(x=>x.n).join(", ")+" · "+fmt(Math.round(mt.kcal))+" קלוריות":"צולם (בלי זיהוי)")}));});
+  const tip=$("#sumTip");const low=Object.keys(NUT).filter(k=>t[k]<NUT[k].ref*.6);
+  tip.textContent=!dayHasFood(d)?"צלם את מה שאתה אוכל, והסיכום יתמלא לבד.":low.length?("💡 עד סוף היום אפשר להוסיף: "+NUT[low[0]].tip+"."):"🌟 יום תזונה מעולה!";}
 
 /* ---------- level up ---------- */
 function showLevel(a){const p=PRIZES[a-1];const ov=el("div",{class:"hatch"},el("div",{class:"rays"}));
@@ -849,15 +854,12 @@ function showLevel(a){const p=PRIZES[a-1];const ov=el("div",{class:"hatch"},el("
 
 /* ---------- tabs ---------- */
 let parentOpen=false;
-function showTab(t){document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));
-  ["home","log","pets","parent"].forEach(s=>$("#s-"+s).hidden=s!==t);window.scrollTo(0,0);
-  if(t==="parent"&&!parentOpen)newGate();}
+function showTab(t){["home","parent"].forEach(s=>$("#s-"+s).hidden=s!==t);window.scrollTo(0,0);
+  if(t==="parent"&&!parentOpen){$("#gateA").value="";$("#gateErr").hidden=true;}}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
 
 /* ---------- parent ---------- */
-let gateAns=0;
-function newGate(){const a=6+Math.floor(Math.random()*4),b=6+Math.floor(Math.random()*4);gateAns=a*b;$("#gateQ").textContent=a+" × "+b+" = ?";$("#gateA").value="";$("#gateErr").hidden=true;}
-$("#gateGo").addEventListener("click",()=>{if(Number($("#gateA").value)===gateAns){parentOpen=true;$("#gate").hidden=true;$("#parentArea").hidden=false;fillSettings();renderReport();}else{$("#gateErr").hidden=false;newGate();}});
+$("#gateGo").addEventListener("click",()=>{if($("#gateA").value.trim()==="2003"){parentOpen=true;$("#gate").hidden=true;$("#parentArea").hidden=false;fillSettings();renderReport();}else{$("#gateErr").hidden=false;$("#gateA").value="";}});
 $("#gateA").addEventListener("keydown",e=>{if(e.key==="Enter")$("#gateGo").click();});
 let period=7;
 document.querySelectorAll("#period button").forEach(b=>b.addEventListener("click",()=>{period=Number(b.dataset.p);document.querySelectorAll("#period button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderReport();}));
@@ -895,9 +897,6 @@ function renderReport(){const c=compute(period);const prev=compute(period*2);con
   barChart($("#chSteps"),$("#rdSteps"),c.rows.map(r=>({k:r.k,v:r.steps})),g.steps,"צעדים","#e0a800");
   barChart($("#chWater"),$("#rdWater"),c.rows.map(r=>({k:r.k,v:r.water})),g.water,"כוסות","#2aa3ea");
   weightChart();
-  // gallery
-  const gal=$("#gallery");gal.innerHTML="";let any=0;c.ks.slice().reverse().forEach(k=>{((S.days[k]||{}).meals||[]).forEach(m=>{const src=photoSrc(m);if(!src)return;any++;const tags=[m.veg?"ירקות":null,m.prot?"חלבון":null].filter(Boolean).join(" · ");gal.append(el("figure",null,el("img",{src,alt:MEALS[m.kind]||"ארוחה",loading:"lazy"}),el("figcaption",{text:short(k)+(tags?" · "+tags:"")})));});});
-  if(!any)gal.append(el("div",{class:"empty",style:"grid-column:1/-1",text:"אין עדיין תמונות בתקופה הזו."}));
   // table
   const tb=el("table");tb.append(el("thead",null,el("tr",null,...["תאריך","מים","צעדים","ספורט","ארוחות","ירקות","חלבון","משימות"].map(h=>el("th",{text:h})))));
   const body=el("tbody");c.rows.slice().reverse().forEach(r=>body.append(el("tr",null,...[short(r.k)+" "+DAYS[fromKey(r.k).getDay()],r.water,fmt(r.steps),r.acts.length?r.acts.map(a=>(ACTS.find(x=>x.k===a.k)||{n:"אחר"}).n).join(", "):"–",r.meals,r.veg,r.prot,r.miss+"/5"].map(v=>el("td",{text:String(v)})))));tb.append(body);$("#tbl").innerHTML="";$("#tbl").append(tb);
@@ -949,7 +948,7 @@ function keyStatus(){$("#keyMsg").textContent=aiKey()?"✓ מחובר. כל צי
 $("#saveKey").addEventListener("click",()=>{const v=$("#setKey").value.trim();if(!/^sk-/.test(v)){$("#keyMsg").textContent="המפתח צריך להתחיל ב־sk-";return;}try{localStorage.setItem(KEYLS,v);}catch(e){}keyStatus();});
 $("#delKey").addEventListener("click",()=>{try{localStorage.removeItem(KEYLS);}catch(e){}keyStatus();});
 function fillSettings(){keyStatus();$("#setName").value=S.profile.name;$("#setWater").value=S.profile.goals.water;$("#setSteps").value=S.profile.goals.steps;$("#setVeg").value=S.profile.goals.veg;$("#setDay").value=String(S.profile.weighDay);}
-$("#saveSet").addEventListener("click",()=>{const p=S.profile;p.name=($("#setName").value||"דניאל").slice(0,20);p.goals.water=Math.max(1,Math.min(15,Number($("#setWater").value)||6));p.goals.steps=Math.max(1000,Math.min(30000,Number($("#setSteps").value)||10000));p.goals.veg=Math.max(1,Math.min(5,Number($("#setVeg").value)||2));p.weighDay=Number($("#setDay").value);touchProfile();renderAll();$("#saveSet").textContent="נשמר ✓";setTimeout(()=>$("#saveSet").textContent="שמירת הגדרות",1500);});
+$("#saveSet").addEventListener("click",()=>{const p=S.profile;p.name=($("#setName").value||"דניאל").slice(0,20);p.goals.water=Math.max(1,Math.min(15,Number($("#setWater").value)||10));p.goals.steps=Math.max(1000,Math.min(30000,Number($("#setSteps").value)||10000));p.goals.veg=Math.max(1,Math.min(5,Number($("#setVeg").value)||2));p.weighDay=Number($("#setDay").value);touchProfile();renderAll();$("#saveSet").textContent="נשמר ✓";setTimeout(()=>$("#saveSet").textContent="שמירת הגדרות",1500);});
 
 /* ---------- boot ---------- */
 initWorld();
