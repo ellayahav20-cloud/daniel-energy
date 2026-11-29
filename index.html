@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#47b8ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<title>האנרגיה של דניאל</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap">
+<style>
+/* Layout: one-screen phone game. Sky + block ground, sticky stat bar on top, chunky tab bar at the bottom. Single bright look by choice. */
+:root{
+  --sky1:#47b8ff; --sky2:#bdeeff;
+  --grass:#5ccf4a; --grass-d:#3a9e2f; --dirt:#b97a45;
+  --ink:#1d2a4a; --ink-soft:#4a587a; --card:#ffffff; --card-edge:#c9d6ee;
+  --gold:#ffc93c; --gold-d:#e09a00; --energy:#ffd23f;
+  --mint:#2fd6a3; --mint-d:#16a57b; --coral:#ff6b6b; --coral-d:#d94848;
+  --blue:#3d8bff; --blue-d:#2766c9; --purple:#9b6bff; --purple-d:#7246d6;
+  --water:#38b6ff; --veg:#43c05b; --prot:#e0884a;
+  --panel:#eef5ff;
+  --f-display:"Rubik","Arial Rounded MT Bold",system-ui,sans-serif;
+  --f-body:"Rubik",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 62%,var(--grass) 62%,var(--grass) 100%);background-attachment:fixed;color:var(--ink);font-family:var(--f-body);font-size:16px;direction:rtl;-webkit-tap-highlight-color:transparent}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#app{max-width:520px;margin:0 auto;min-height:100%;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 calc(96px + env(safe-area-inset-bottom,0px))}
+
+/* clouds */
+.cloud{position:fixed;top:60px;width:90px;height:26px;background:#fff;opacity:.85;border-radius:4px;z-index:0;animation:drift 60s linear infinite;box-shadow:24px -12px 0 -2px #fff,48px 0 0 0 #fff}
+.cloud.c2{top:150px;animation-duration:85s;animation-delay:-30s;transform:scale(.7)}
+@keyframes drift{from{left:-160px}to{left:110%}}
+
+/* top bar */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--sky1)}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:8px;padding-block:10px;margin-inline:-4px}
+.hello{flex:1;min-width:0;font-family:var(--f-display);font-weight:900;font-size:1.25rem;color:#fff;text-shadow:0 2px 0 var(--blue-d),0 0 8px rgba(0,0,0,.08);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.95);border:2px solid var(--ink);border-radius:10px;padding:4px 9px;font-weight:800;box-shadow:0 3px 0 var(--ink);font-variant-numeric:tabular-nums;font-size:.95rem}
+.pill svg{width:18px;height:18px}
+
+.screen{position:relative;z-index:1;display:flex;flex-direction:column;gap:14px}
+.screen[hidden]{display:none!important}
+
+/* block card */
+.card{background:var(--card);border:3px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink);padding:14px}
+.card h2{margin:0 0 10px;font-family:var(--f-display);font-weight:900;font-size:1.15rem;text-wrap:balance}
+.sub{color:var(--ink-soft);font-size:.9rem;margin:0}
+
+/* chunky button */
+.btn{border:3px solid var(--ink);border-radius:12px;padding:10px 14px;font-weight:800;background:var(--gold);box-shadow:0 4px 0 var(--ink);transition:transform .08s,box-shadow .08s;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.mint{background:var(--mint)} .btn.blue{background:var(--blue);color:#fff} .btn.coral{background:var(--coral);color:#fff} .btn.purple{background:var(--purple);color:#fff} .btn.white{background:#fff}
+.btn.small{min-height:36px;padding:6px 10px;font-size:.9rem;border-width:2px;box-shadow:0 3px 0 var(--ink)}
+.btn.wide{width:100%}
+.btn[disabled]{opacity:.5}
+
+/* Egg stage */
+.stage{position:relative;overflow:hidden;background:linear-gradient(180deg,#fff7d9 0%,#ffe9a8 100%);text-align:center;padding-top:10px}
+.stage .ground{position:absolute;left:0;right:0;bottom:0;height:34px;background:repeating-linear-gradient(90deg,var(--grass) 0 22px,var(--grass-d) 22px 24px);border-top:3px solid var(--ink)}
+.stage .ground::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:12px;background:repeating-linear-gradient(90deg,var(--dirt) 0 22px,#9c6335 22px 24px)}
+.eggwrap{position:relative;z-index:1;width:150px;height:180px;margin:0 auto;cursor:pointer;border:0;background:none;padding:0}
+.eggwrap svg{width:100%;height:100%;overflow:visible}
+.egg-idle{animation:bob 2.6s ease-in-out infinite;transform-origin:50% 90%}
+.egg-wiggle{animation:wiggle .5s ease-in-out 2;transform-origin:50% 90%}
+.egg-ready{animation:ready 1s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+@keyframes ready{0%,100%{transform:rotate(-5deg) scale(1)}50%{transform:rotate(5deg) scale(1.05)}}
+.eggname{position:relative;z-index:1;font-family:var(--f-display);font-weight:900;font-size:1.05rem;margin:2px 0 6px}
+.bar{position:relative;z-index:1;display:flex;gap:3px;background:var(--ink);border:3px solid var(--ink);border-radius:10px;padding:3px;margin:0 6px 46px}
+.bar i{flex:1;height:18px;border-radius:3px;background:#3b4869}
+.bar i.on{background:var(--energy);box-shadow:inset 0 -4px 0 var(--gold-d)}
+.barlabel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.8rem;color:#fff;text-shadow:0 1px 0 #000,0 0 3px #000;font-variant-numeric:tabular-nums}
+.hatchbtn{position:relative;z-index:2;margin:0 auto 10px}
+
+/* 3D world */
+.stage3{padding-top:0;overflow:hidden}
+.world{position:relative;height:330px;margin:0 -14px;background:linear-gradient(180deg,#6cc8ff 0%,#c9efff 100%);border-bottom:3px solid var(--ink);touch-action:pan-y;cursor:grab}
+.world canvas{display:block;width:100%!important;height:100%!important}
+.world.nogl{display:grid;place-items:center}
+.world.nogl::after{content:"העולם התלת־ממדי לא נטען במכשיר הזה, אבל כל השאר עובד!";font-weight:800;padding:20px;text-align:center}
+.lvlbadge{position:absolute;top:10px;right:10px;z-index:2;background:var(--gold);border:3px solid var(--ink);border-radius:10px;box-shadow:0 3px 0 var(--ink);padding:4px 10px;font-family:var(--f-display);font-weight:900;font-size:1.05rem}
+.hint{position:absolute;bottom:8px;left:10px;z-index:2;background:rgba(29,42,74,.75);color:#fff;font-size:.72rem;font-weight:700;border-radius:8px;padding:3px 8px;pointer-events:none}
+.nextprize{display:flex;align-items:center;gap:10px;margin:12px 0 10px;font-weight:800}
+.nextprize .pe{width:44px;height:44px;flex:none;display:grid;place-items:center;font-size:1.6rem;background:var(--panel);border:2px solid var(--ink);border-radius:10px}
+.nextprize small{display:block;font-weight:600;color:var(--ink-soft);font-size:.8rem}
+.stage3 .bar{margin:0 0 4px}
+.prize .pe{font-size:2.4rem;line-height:1.2;display:block;margin:4px 0}
+.prize small{display:block;font-size:.7rem;color:var(--ink-soft);font-weight:700}
+.prize.locked .pe{filter:grayscale(1) brightness(.6);opacity:.5}
+.lvbig{font-size:5rem;line-height:1;animation:popPet .6s cubic-bezier(.2,1.6,.4,1)}
+
+/* Missions */
+.missions{display:flex;flex-direction:column;gap:8px}
+.mission{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;background:var(--panel);border:2px solid var(--card-edge);border-radius:12px;padding:8px 10px}
+.mission.done{background:#e3fbe9;border-color:var(--mint)}
+.micon{width:40px;height:40px;border-radius:10px;border:2px solid var(--ink);display:grid;place-items:center;font-size:1.3rem;background:#fff}
+.mtext{min-width:0}
+.mtext b{display:block;font-weight:800;font-size:.98rem}
+.mtext span{font-size:.82rem;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.mprog{height:8px;border-radius:4px;background:#d7e2f5;margin-top:4px;overflow:hidden}
+.mprog i{display:block;height:100%;background:var(--mint);border-radius:4px}
+.check{width:30px;height:30px;border-radius:8px;border:2px solid var(--ink);display:grid;place-items:center;background:#fff;font-weight:900}
+.mission.done .check{background:var(--mint);color:#fff}
+
+.tip{display:flex;gap:12px;align-items:flex-start;background:#fff4c7;border-color:var(--ink)}
+.tip .tipicon{flex:none;width:54px;height:54px}
+.tip p{margin:4px 0 0;line-height:1.5}
+.tip b{font-family:var(--f-display);font-weight:900}
+
+.remind{background:#efe6ff}
+
+/* Log screen */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bigtile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:118px;border:3px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink);font-weight:900;font-size:1.02rem;padding:10px;text-align:center}
+.bigtile:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.bigtile .em{font-size:2.2rem;line-height:1}
+.bigtile small{font-weight:600;font-size:.8rem;opacity:.85;font-variant-numeric:tabular-nums}
+.t-meal{background:#ffd9a8}.t-water{background:#bfe8ff}.t-steps{background:#ffe27a}.t-act{background:#c8f5c0}.t-weight{background:#e6dcff}
+
+.cups{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 12px}
+.cup{width:34px;height:42px;border:3px solid var(--ink);border-top-width:2px;border-radius:2px 2px 10px 10px;background:#fff;position:relative;overflow:hidden}
+.cup.full::after{content:"";position:absolute;left:0;right:0;bottom:0;height:78%;background:var(--water);border-top:3px solid #8fd8ff}
+
+.today-list{display:flex;flex-direction:column;gap:8px}
+.entry{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:10px;padding:8px}
+.entry img,.entry .ph{width:52px;height:52px;border-radius:8px;object-fit:cover;border:2px solid var(--ink);flex:none;display:grid;place-items:center;background:#fff;font-size:1.4rem}
+.entry .et{flex:1;min-width:0;font-size:.9rem}
+.entry .et b{display:block}
+.tag{display:inline-block;font-size:.72rem;font-weight:800;border-radius:6px;padding:1px 6px;margin-inline-end:4px;border:1.5px solid var(--ink)}
+.tag.veg{background:#c9f7cf}.tag.prot{background:#ffe0c7}.tag.fruit{background:#ffd1e1}
+.x{border:2px solid var(--ink);background:#fff;border-radius:8px;width:32px;height:32px;font-weight:900;flex:none}
+
+/* Pets */
+.petgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pet{background:var(--panel);border:3px solid var(--ink);border-radius:12px;padding:6px 4px 8px;text-align:center;min-width:0;box-shadow:0 3px 0 var(--ink)}
+.pet svg{width:100%;height:auto;max-width:96px}
+.pet b{display:block;font-size:.78rem;line-height:1.25;font-weight:800}
+.rar{display:inline-block;margin-top:3px;font-size:.66rem;font-weight:900;padding:1px 6px;border-radius:6px;border:1.5px solid var(--ink)}
+.r0{background:#e7ecf5}.r1{background:#bfe0ff}.r2{background:#e2d2ff}.r3{background:linear-gradient(90deg,#ffe27a,#ffbe3b)}
+.pet.locked{opacity:.55;filter:grayscale(1)}
+.pet.locked b{color:var(--ink-soft)}
+
+/* tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--ink);padding:8px max(10px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+.tabs-in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tab{border:2px solid #000;background:#33426b;color:#fff;border-radius:12px;padding:6px 2px;font-weight:800;font-size:.78rem;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 3px 0 #000}
+.tab .ti{font-size:1.35rem;line-height:1}
+.tab[aria-selected="true"]{background:var(--gold);color:var(--ink)}
+.tab.plus{background:var(--mint);color:var(--ink)}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:40;background:rgba(20,30,60,.55);display:flex;align-items:flex-end;justify-content:center;padding:0 max(10px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:0 6px 0 var(--ink);padding:16px;animation:pop .22s ease-out}
+@keyframes pop{from{transform:translateY(30px);opacity:.3}to{transform:none;opacity:1}}
+.sheet h3{margin:0 0 4px;font-family:var(--f-display);font-weight:900;font-size:1.3rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{border:2px solid var(--ink);border-radius:10px;padding:8px 12px;background:#fff;font-weight:700;box-shadow:0 3px 0 var(--ink)}
+.chip[aria-pressed="true"]{background:var(--gold)}
+.chip.v[aria-pressed="true"]{background:#9ff0ac}.chip.p[aria-pressed="true"]{background:#ffc79a}.chip.f[aria-pressed="true"]{background:#ffb3cc}
+label.lbl{display:block;font-weight:800;margin:12px 0 4px}
+.inp{width:100%;border:3px solid var(--ink);border-radius:12px;padding:12px;font-size:1.3rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;background:#fff}
+.photo-drop{display:flex;align-items:center;justify-content:center;gap:10px;border:3px dashed var(--ink-soft);border-radius:14px;min-height:150px;background:var(--panel);font-weight:800;position:relative;overflow:hidden}
+.photo-drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo-drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.acts .chip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;font-size:.85rem}
+.acts .chip .em{font-size:1.6rem}
+.sheet-actions{display:flex;gap:10px;margin-top:14px}
+.sheet-actions .btn{flex:1}
+
+/* toast / reward */
+.reward{position:fixed;left:50%;top:22%;z-index:60;transform:translateX(-50%);width:min(88vw,400px);background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:0 6px 0 var(--ink);padding:14px 16px;text-align:center;animation:bounceIn .45s cubic-bezier(.2,1.6,.4,1)}
+.reward .gain{font-family:var(--f-display);font-weight:900;font-size:2rem;color:var(--gold-d);text-shadow:0 2px 0 var(--ink)}
+.reward p{margin:6px 0 0;font-weight:700;line-height:1.45}
+.reward .nudge{margin-top:8px;background:#effbe9;border-radius:10px;padding:8px;font-weight:600;font-size:.92rem}
+@keyframes bounceIn{from{transform:translateX(-50%) scale(.4);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+.conf{position:fixed;z-index:59;width:10px;height:10px;top:30%;pointer-events:none;animation:fall 1.4s ease-in forwards}
+@keyframes fall{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),70vh) rotate(540deg);opacity:0}}
+
+/* hatch overlay */
+.hatch{position:fixed;inset:0;z-index:70;background:radial-gradient(circle at 50% 45%,#fff7c2 0%,#ffcf4a 35%,#ff8c3a 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center}
+.hatch .rays{position:absolute;inset:-50%;background:repeating-conic-gradient(rgba(255,255,255,.35) 0 10deg,transparent 10deg 20deg);animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hatch > *:not(.rays){position:relative}
+.hatch h3{margin:0;font-family:var(--f-display);font-weight:900;font-size:1.8rem;color:#fff;text-shadow:0 3px 0 var(--ink)}
+.hatch .newpet{width:190px;animation:popPet .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes popPet{from{transform:scale(0) rotate(-20deg)}to{transform:none}}
+.hatch .shake{animation:wiggle .25s ease-in-out infinite}
+
+/* parent */
+.gate{text-align:center}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--panel);border-radius:12px;padding:10px;min-width:0}
+.stat .k{font-size:.8rem;color:var(--ink-soft);font-weight:700}
+.stat .v{font-family:var(--f-display);font-weight:900;font-size:1.45rem;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:.8rem;font-weight:700;color:var(--ink-soft)}
+.seg{display:flex;gap:6px;background:var(--panel);border-radius:12px;padding:4px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px;font-weight:800}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.chart{width:100%;overflow-x:auto}
+.chart svg{display:block;width:100%;height:auto;direction:ltr}
+.chart-read{min-height:1.4em;font-size:.88rem;font-weight:700;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.insights{margin:0;padding-inline-start:18px;line-height:1.6}
+.insights li{margin-bottom:4px}
+.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.gallery figure{margin:0;min-width:0}
+.gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:2px solid var(--ink);max-width:100%}
+.gallery figcaption{font-size:.68rem;color:var(--ink-soft);text-align:center}
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--card-edge);padding:6px 4px;text-align:center;white-space:nowrap}
+th{font-weight:800;background:var(--panel)}
+.set-row{display:grid;grid-template-columns:1fr 120px;gap:10px;align-items:center;margin:8px 0}
+.set-row input,.set-row select{border:2px solid var(--ink);border-radius:10px;padding:8px;font-weight:700;width:100%;background:#fff}
+.note{font-size:.8rem;color:var(--ink-soft);line-height:1.5}
+.syncdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ink-soft);margin-inline-end:6px;vertical-align:middle}
+.syncdot.ok{background:var(--mint)}
+.empty{background:var(--panel);border-radius:12px;padding:14px;text-align:center;color:var(--ink-soft);font-weight:600}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}
+  .cloud{display:none}
+}
+</style>
+
+</head>
+<body>
+<div class="cloud"></div><div class="cloud c2"></div>
+<div id="app" dir="rtl">
+  <header class="topbar">
+    <div class="hello" id="hello">היי דניאל!</div>
+    <div class="pill" title="ימים ברצף"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-6 1-9z" fill="#ff7a2f" stroke="#1d2a4a" stroke-width="1.5"/></svg><span id="streak">0</span></div>
+    <div class="pill" title="נקודות אנרגיה"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 1 3 11h6l-1 8 8-10h-6z" fill="#ffd23f" stroke="#1d2a4a" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="energyTotal">0</span></div>
+  </header>
+
+  <!-- HOME -->
+  <section class="screen" id="s-home">
+    <div class="card stage3">
+      <div class="world" id="world"><div class="lvlbadge" id="lvlNum">שלב 0</div><div class="hint">גררו כדי לסובב את העולם</div></div>
+      <div class="nextprize" id="nextPrize"></div>
+      <div class="bar" id="eggBar" aria-label="התקדמות לשלב הבא"></div>
+    </div>
+
+    <div class="card remind" id="weighRemind" hidden>
+      <h2>⭐ בדיקה שבועית</h2>
+      <p class="sub" style="margin-bottom:10px">הגיע הזמן לבדיקת הגדילה השבועית. זה לוקח רגע ומביא בונוס אנרגיה!</p>
+      <button class="btn purple wide" data-open="weight">לבדיקה השבועית</button>
+    </div>
+
+    <div class="card">
+      <h2>המשימות של היום</h2>
+      <div class="missions" id="missions"></div>
+    </div>
+
+    <div class="card tip" id="tipCard"></div>
+  </section>
+
+  <!-- LOG -->
+  <section class="screen" id="s-log" hidden>
+    <div class="card">
+      <h2>מה עשיתי היום?</h2>
+      <div class="grid2">
+        <button class="bigtile t-meal" data-open="meal"><span class="em">📸</span>צילום ארוחה<small id="tMeal"></small></button>
+        <button class="bigtile t-water" data-open="water"><span class="em">💧</span>שתיתי מים<small id="tWater"></small></button>
+        <button class="bigtile t-steps" data-open="steps"><span class="em">👟</span>צעדים<small id="tSteps"></small></button>
+        <button class="bigtile t-act" data-open="act"><span class="em">🏀</span>פעילות ספורט<small id="tAct"></small></button>
+      </div>
+      <button class="btn white wide" data-open="weight" style="margin-top:12px">⭐ בדיקה שבועית (משקל)</button>
+    </div>
+    <div class="card">
+      <h2>היומן של היום</h2>
+      <div class="today-list" id="todayList"></div>
+    </div>
+  </section>
+
+  <!-- PETS -->
+  <section class="screen" id="s-pets" hidden>
+    <div class="card">
+      <h2>הפרסים בעולם שלי</h2>
+      <p class="sub" id="petCount" style="margin-bottom:12px"></p>
+      <div class="petgrid" id="petGrid"></div>
+    </div>
+    <div class="card">
+      <h2>איך משיגים עוד אנרגיה?</h2>
+      <div class="today-list">
+        <div class="entry"><div class="ph">💧</div><div class="et"><b>כוס מים</b>+5 אנרגיה</div></div>
+        <div class="entry"><div class="ph">📸</div><div class="et"><b>צילום ארוחה</b>+10, ועוד +6 על ירקות ו־+6 על חלבון</div></div>
+        <div class="entry"><div class="ph">👟</div><div class="et"><b>כל 1,000 צעדים</b>+4, ובונוס +15 כשמגיעים ליעד</div></div>
+        <div class="entry"><div class="ph">🥋</div><div class="et"><b>פעילות ספורט</b>+20 ועוד בונוס לפי הזמן</div></div>
+        <div class="entry"><div class="ph">🏆</div><div class="et"><b>כל המשימות של היום</b>+25 בונוס</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PARENT -->
+  <section class="screen" id="s-parent" hidden>
+    <div class="card gate" id="gate">
+      <h2>אזור הורים</h2>
+      <p class="sub">כדי להיכנס, פתרו את התרגיל:</p>
+      <p style="font-family:var(--f-display);font-weight:900;font-size:1.8rem;margin:10px 0" id="gateQ"></p>
+      <input class="inp" id="gateA" inputmode="numeric" autocomplete="off" aria-label="תשובה">
+      <button class="btn blue wide" id="gateGo" style="margin-top:10px">כניסה</button>
+      <p class="sub" id="gateErr" style="margin-top:8px" hidden>לא בדיוק. נסו שוב.</p>
+    </div>
+    <div id="parentArea" hidden style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <h2>דוח מגמות</h2>
+        <div class="seg" id="period">
+          <button data-p="7" aria-pressed="true">שבוע</button>
+          <button data-p="14" aria-pressed="false">שבועיים</button>
+          <button data-p="30" aria-pressed="false">חודש</button>
+        </div>
+        <p class="sub" id="rangeLbl" style="margin-top:8px"></p>
+      </div>
+      <div class="card"><div class="stats" id="stats"></div></div>
+      <div class="card"><h2>מה בולט בתקופה</h2><ul class="insights" id="insights"></ul></div>
+      <div class="card"><h2>צעדים ביום</h2><div class="chart" id="chSteps"></div><div class="chart-read" id="rdSteps"></div></div>
+      <div class="card"><h2>כוסות מים ביום</h2><div class="chart" id="chWater"></div><div class="chart-read" id="rdWater"></div></div>
+      <div class="card"><h2>משקל שבועי (ק"ג)</h2><p class="sub" style="margin-bottom:6px">מוצג רק לכם. בגיל הזה המטרה היא הרגלים, והמספר הוא רק עוד מדד.</p><div class="chart" id="chWeight"></div><div class="chart-read" id="rdWeight"></div></div>
+      <div class="card"><h2>הארוחות שצולמו</h2><div class="gallery" id="gallery"></div></div>
+      <div class="card"><h2>טבלת ימים</h2><div class="tbl-wrap" id="tbl"></div></div>
+      <div class="card">
+        <h2>ייצוא הדוח</h2>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn mint wide" id="dlCsv">שמירת קובץ נתונים (CSV, נפתח באקסל)</button>
+          <button class="btn white wide" id="copySum">העתקת סיכום קצר (לווטסאפ)</button>
+          <p class="note" id="exportMsg"></p>
+          <textarea id="sumFallback" hidden readonly style="width:100%;min-height:140px;border:2px solid var(--ink);border-radius:10px;padding:8px;font:inherit"></textarea>
+        </div>
+      </div>
+      <div class="card">
+        <h2>הגדרות</h2>
+        <div class="set-row"><label for="setName">שם הילד</label><input id="setName"></div>
+        <div class="set-row"><label for="setWater">יעד כוסות מים ביום</label><input id="setWater" type="number" min="1" max="15" inputmode="numeric"></div>
+        <div class="set-row"><label for="setSteps">יעד צעדים ביום</label><input id="setSteps" type="number" min="1000" max="30000" step="500" inputmode="numeric"></div>
+        <div class="set-row"><label for="setVeg">ארוחות עם ירקות ביום</label><input id="setVeg" type="number" min="1" max="5" inputmode="numeric"></div>
+        <div class="set-row"><label for="setDay">יום הבדיקה השבועית</label><select id="setDay"><option value="0">ראשון</option><option value="1">שני</option><option value="2">שלישי</option><option value="3">רביעי</option><option value="4">חמישי</option><option value="5">שישי</option><option value="6">שבת</option></select></div>
+        <button class="btn blue wide" id="saveSet">שמירת הגדרות</button>
+        <p class="note" style="margin-top:10px"><span class="syncdot" id="syncDot"></span><span id="syncTxt">כל הנתונים והתמונות נשמרים רק בטלפון הזה, בלי חשבון ובלי שרת. אם מוחקים את נתוני הדפדפן, הם נמחקים.</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs" aria-label="ניווט">
+  <div class="tabs-in" role="tablist">
+    <button class="tab" role="tab" data-tab="home" aria-selected="true"><span class="ti">🏝️</span>העולם</button>
+    <button class="tab plus" role="tab" data-tab="log" aria-selected="false"><span class="ti">➕</span>הוספה</button>
+    <button class="tab" role="tab" data-tab="pets" aria-selected="false"><span class="ti">🏆</span>פרסים</button>
+    <button class="tab" role="tab" data-tab="parent" aria-selected="false"><span class="ti">📊</span>הורים</button>
+  </div>
+</nav>
+
+<div id="modalRoot"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const el=(tag,attrs,...kids)=>{const e=document.createElement(tag);if(attrs)for(const k in attrs){if(k==="class")e.className=attrs[k];else if(k==="text")e.textContent=attrs[k];else if(k.startsWith("on"))e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k]);}kids.forEach(c=>{if(c==null)return;e.append(c.nodeType?c:document.createTextNode(String(c)))});return e;};
+const pad=n=>String(n).padStart(2,"0");
+const dkey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>dkey(new Date());
+const fromKey=k=>{const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d);};
+const addDays=(k,n)=>{const d=fromKey(k);d.setDate(d.getDate()+n);return dkey(d);};
+const fmt=n=>Number(n||0).toLocaleString("he-IL");
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const DAYS=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
+const EGG_COST=150;
+
+/* ---------- state ---------- */
+const LS="daniel-energy-v1", LSP="daniel-energy-photos-v1";
+function blank(){return{profile:{name:"דניאל",goals:{water:6,steps:10000,veg:2},weighDay:5,pets:[],maxLevel:0,u:0},days:{},weights:{list:[],u:0}};}
+let S=blank(), PH={};
+try{const raw=localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);S=Object.assign(blank(),p);S.profile=Object.assign(blank().profile,p.profile||{});S.profile.goals=Object.assign(blank().profile.goals,(p.profile||{}).goals||{});}}catch(e){}
+if(S.profile.goals.steps===8000)S.profile.goals.steps=10000;
+try{PH=JSON.parse(localStorage.getItem(LSP)||"{}")||{};}catch(e){PH={};}
+function day(k){k=k||today();if(!S.days[k])S.days[k]={water:0,steps:0,acts:[],meals:[],u:0};return S.days[k];}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}}
+function savePhotos(){try{localStorage.setItem(LSP,JSON.stringify(PH));}catch(e){
+  // full: drop oldest photos
+  const ks=Object.keys(PH).sort();ks.slice(0,Math.ceil(ks.length/3)).forEach(k=>delete PH[k]);try{localStorage.setItem(LSP,JSON.stringify(PH));}catch(_){}}}
+
+/* ---------- local save ---------- */
+const ASSETS=null;
+function touchDay(k){day(k).u=Date.now();saveLocal();}
+function touchProfile(){S.profile.u=Date.now();saveLocal();}
+function touchWeights(){S.weights.u=Date.now();saveLocal();}
+
+/* ---------- energy rules ---------- */
+function dayEnergy(d){
+  if(!d)return 0;const g=S.profile.goals;let e=0;
+  e+=Math.min(d.water||0,12)*5;
+  e+=Math.min(Math.floor((d.steps||0)/1000),15)*4+((d.steps||0)>=g.steps?15:0);
+  (d.acts||[]).slice(0,4).forEach(a=>{e+=20+Math.min(Math.floor((a.min||0)/15),4)*3;});
+  (d.meals||[]).slice(0,6).forEach(m=>{e+=10+(m.veg?6:0)+(m.prot?6:0)+(m.fruit?3:0);});
+  if(missionsDone(d)===5)e+=25;
+  return e;
+}
+function missions(d){const g=S.profile.goals;d=d||{water:0,steps:0,acts:[],meals:[]};
+  const veg=(d.meals||[]).filter(m=>m.veg).length, prot=(d.meals||[]).filter(m=>m.prot).length;
+  return[
+    {k:"water",ic:"💧",t:"לשתות "+g.water+" כוסות מים",cur:d.water||0,goal:g.water,unit:"כוסות"},
+    {k:"steps",ic:"👟",t:"ללכת "+fmt(g.steps)+" צעדים",cur:d.steps||0,goal:g.steps,unit:"צעדים"},
+    {k:"act",ic:"🏅",t:"פעילות ספורט אחת",cur:(d.acts||[]).length,goal:1,unit:"פעילויות"},
+    {k:"veg",ic:"🥦",t:g.veg+" ארוחות עם ירקות",cur:veg,goal:g.veg,unit:"ארוחות"},
+    {k:"prot",ic:"🥚",t:"ארוחה עם חלבון",cur:prot,goal:1,unit:"ארוחות"}
+  ];}
+function missionsDone(d){return missions(d).filter(m=>m.cur>=m.goal).length;}
+function totalEnergy(){let t=0;for(const k in S.days)t+=dayEnergy(S.days[k]);t+=S.weights.list.length*15;return t;}
+function streak(){let k=today(),n=0;if(missionsDone(S.days[k])<3)k=addDays(k,-1);while(S.days[k]&&missionsDone(S.days[k])>=3){n++;k=addDays(k,-1);}return n;}
+
+/* ---------- 3D block world ---------- */
+const LEVEL_COST=150;
+const PRIZES=[
+  {k:"tree",n:"עץ ענק",em:"🌳",d:"עץ בלוקים ראשון על האי"},
+  {k:"hoop",n:"סל כדורסל",em:"🏀",d:"מגרש קטן לזריקות"},
+  {k:"dog",n:"כלבלב בלוקים",em:"🐶",d:"חבר שקופץ איתך"},
+  {k:"goal",n:"שער כדורגל",em:"⚽",d:"שער לבעיטות"},
+  {k:"garden",n:"גינת ירקות",em:"🥕",d:"גזר וחסה שגדלים"},
+  {k:"fountain",n:"מזרקת מים",em:"⛲",d:"מים לאלופים"},
+  {k:"mat",n:"מזרן טאקוונדו",em:"🥋",d:"מקום לאימון בעיטות"},
+  {k:"tramp",n:"טרמפולינה",em:"🤸",d:"לקפוץ גבוה!"},
+  {k:"house",n:"בית בלוקים",em:"🏠",d:"הבית שלך על האי"},
+  {k:"crown",n:"כתר אלוף",em:"👑",d:"כתר זהב לדמות שלך"}
+];
+const SHIRTS=[0x1fb5a8,0xff7a2f,0x3d8bff,0x9b6bff,0xff4f7a,0x2fd65a];
+function levelInfo(){const t=totalEnergy();const lv=Math.max(Math.floor(t/LEVEL_COST),S.profile.maxLevel||0);
+  const prog=lv>Math.floor(t/LEVEL_COST)?0:(t-lv*LEVEL_COST)/LEVEL_COST;return{lv,prog:Math.max(0,Math.min(1,prog)),cur:Math.max(0,t-lv*LEVEL_COST)};}
+const W3={ok:false};
+function initWorld(){
+  const box=$("#world");if(!window.THREE){box.classList.add("nogl");return;}
+  try{
+  const T=THREE;const r=new T.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;box.append(r.domElement);
+  const scene=new T.Scene();const cam=new T.PerspectiveCamera(32,1,.1,200);
+  scene.add(new T.HemisphereLight(0xdff3ff,0x6a8f3a,.75));
+  const sun=new T.DirectionalLight(0xffffff,.75);sun.position.set(8,16,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:40});scene.add(sun);
+  const mats={};const M=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c}));
+  const B=(w,h,d,c,x,y,z,par,noShadow)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),Array.isArray(c)?c:M(c));m.position.set(x,y,z);if(!noShadow){m.castShadow=true;}m.receiveShadow=true;(par||scene).add(m);return m;};
+  // island
+  const island=new T.Group();scene.add(island);
+  for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++){if(Math.abs(x)===4&&Math.abs(z)===4)continue;const c=((x+z)&1)?0x5ccf4a:0x52c142;
+    B(1,.5,1,c,x,-.25,z,island,true);B(1,.6,1,((x*3+z)&1)?0xa86c3c:0x9a5f32,x,-.8,z,island,true);}
+  for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++){if(Math.abs(x)+Math.abs(z)>4)continue;B(1,.8,1,((x+z)&1)?0x8a8f9c:0x7b808e,x,-1.5,z,island,true);}
+  [[0,0],[1,0],[0,1],[-1,0],[0,-1]].forEach(([x,z])=>B(1,.8,1,0x6d7280,x,-2.3,z,island,true));
+  // obby platforms
+  const PCOL=[0xff4f4f,0x3d8bff,0xffc93c,0x2fd65a,0x9b6bff];const plats=[];
+  const start=new T.Vector3(3.2,0,.6);plats.push(start.clone());
+  for(let i=1;i<=10;i++){const a=(i-1)*15*Math.PI/180;const R=6.2;const x=Math.cos(a)*R,z=Math.sin(a)*R,y=.25+i*.32;
+    const p=B(1.1,.4,1.1,i===10?0xffd23f:PCOL[i%5],x,y-.2,z);plats.push(new T.Vector3(x,y,z));
+    if(i===10){B(.1,1.8,.1,0xffffff,x+.35,y+.9,z-.35);const f=B(.7,.45,.06,0xff4f4f,x+.02,y+1.55,z-.35);f.userData.flag=1;W3.flag=f;}}
+  // clouds
+  const clouds=[];[[-8,7,-6],[9,9,-4],[-2,10,-10]].forEach(([x,y,z])=>{const g=new T.Group();[[0,0,0,2.4],[1.4,.3,0,1.6],[-1.3,.2,.2,1.4]].forEach(([a,b,c,s])=>B(s,.9,1.4,0xffffff,a,b,c,g,true));g.position.set(x,y,z);scene.add(g);clouds.push(g);});
+  // avatar
+  const faceCv=document.createElement("canvas");faceCv.width=faceCv.height=16;const fx=faceCv.getContext("2d");
+  fx.fillStyle="#e9b48a";fx.fillRect(0,0,16,16);fx.fillStyle="#1d2a4a";fx.fillRect(4,6,2,3);fx.fillRect(10,6,2,3);fx.fillStyle="#fff";fx.fillRect(4,6,1,1);fx.fillRect(10,6,1,1);
+  fx.fillStyle="#b4503a";fx.fillRect(5,11,6,1);fx.fillRect(4,10,1,1);fx.fillRect(11,10,1,1);fx.fillStyle="#f29a8a";fx.fillRect(2,9,2,1);fx.fillRect(12,9,2,1);
+  const ftex=new T.CanvasTexture(faceCv);ftex.magFilter=T.NearestFilter;ftex.minFilter=T.NearestFilter;
+  const skin=M(0xe9b48a);const headMats=[skin,skin,skin,skin,new T.MeshLambertMaterial({map:ftex}),skin];
+  const av=new T.Group();scene.add(av);const body=new T.Group();av.add(body);
+  const shirtMat=new T.MeshLambertMaterial({color:SHIRTS[0]});
+  const legL=new T.Group(),legR=new T.Group(),armL=new T.Group(),armR=new T.Group();
+  [[legL,-.17],[legR,.17]].forEach(([g,x])=>{g.position.set(x,.72,0);body.add(g);B(.32,.5,.34,0x23315a,0,-.25,0,g);B(.34,.2,.4,0xffffff,0,-.62,.03,g);B(.32,.18,.34,0x23315a,0,-.45,0,g);});
+  const torso=B(.7,.72,.4,shirtMat,0,1.08,0,body);B(.72,.1,.42,0x23315a,0,.74,0,body);
+  B(.2,.2,.02,0xffffff,0,1.18,.21,body,true);// chest logo
+  [[armL,-.48],[armR,.48]].forEach(([g,x])=>{g.position.set(x,1.38,0);body.add(g);B(.26,.42,.3,shirtMat,0,-.18,0,g);B(.24,.3,.28,0xe9b48a,0,-.52,0,g);});
+  const head=new T.Mesh(new T.BoxGeometry(.62,.62,.62),headMats);head.position.set(0,1.78,0);head.castShadow=true;body.add(head);
+  B(.66,.18,.66,0x4a2c1a,0,2.12,0,body);B(.66,.4,.12,0x4a2c1a,0,1.92,-.28,body);B(.12,.2,.5,0x4a2c1a,-.29,1.98,-.06,body);B(.12,.2,.5,0x4a2c1a,.29,1.98,-.06,body);
+  const cap=new T.Group();cap.position.set(0,2.24,0);body.add(cap);B(.7,.14,.7,0xff4f4f,0,0,0,cap);B(.5,.06,.3,0xff4f4f,0,-.05,.45,cap);
+  const crown=new T.Group();crown.position.set(0,2.3,0);body.add(crown);B(.6,.18,.6,0xffc93c,0,0,0,crown);[[-.22,-.22],[.22,-.22],[-.22,.22],[.22,.22]].forEach(([x,z])=>B(.14,.18,.14,0xffc93c,x,.17,z,crown));crown.visible=false;
+  body.scale.setScalar(.8);
+  // prizes
+  const items={};const mk=(k,fn)=>{const g=new T.Group();fn(g);g.visible=false;scene.add(g);items[k]=g;};
+  mk("tree",g=>{g.position.set(-3,0,-3);B(.5,1.6,.5,0x7a4b26,0,.8,0,g);B(1.8,1,1.8,0x2fa84a,0,1.9,0,g);B(1.2,.8,1.2,0x3fc25a,0,2.7,0,g);B(.6,.5,.6,0x52d36a,0,3.3,0,g);});
+  mk("hoop",g=>{g.position.set(-3,0,2.6);B(.16,2.6,.16,0x9aa3b5,0,1.3,0,g);B(1.1,.75,.08,0xffffff,0,2.5,.12,g);B(.5,.36,.09,0xff4f4f,0,2.42,.13,g);const ring=new T.Mesh(new T.TorusGeometry(.26,.04,6,14),M(0xff7a2f));ring.rotation.x=Math.PI/2;ring.position.set(0,2.15,.46);g.add(ring);
+    const ball=new T.Mesh(new T.SphereGeometry(.2,10,8),M(0xff7a2f));ball.position.set(.6,.2,.6);ball.castShadow=true;g.add(ball);g.rotation.y=Math.PI/4;});
+  mk("dog",g=>{g.position.set(2.2,0,1.6);B(.6,.4,.36,0xd9a066,0,.45,0,g);B(.42,.4,.4,0xd9a066,.36,.72,0,g);B(.16,.12,.2,0x1d2a4a,.6,.72,0,g);B(.08,.2,.12,0x8a5a2b,.3,.98,.14,g);B(.08,.2,.12,0x8a5a2b,.3,.98,-.14,g);
+    [[-.2,-.12],[-.2,.12],[.2,-.12],[.2,.12]].forEach(([x,z])=>B(.1,.26,.1,0xc48a52,x,.13,z,g));B(.24,.08,.08,0xd9a066,-.38,.6,0,g);B(.06,.06,.05,0x1d2a4a,.58,.82,.12,g,true);B(.06,.06,.05,0x1d2a4a,.58,.82,-.12,g,true);g.userData.hop=1;});
+  mk("goal",g=>{g.position.set(-.4,0,-3.4);B(.1,1,.1,0xffffff,-1,.5,0,g);B(.1,1,.1,0xffffff,1,.5,0,g);B(2.1,.1,.1,0xffffff,0,1,0,g);B(2,.9,.04,0xdfe8f5,0,.5,-.35,g);});
+  mk("garden",g=>{g.position.set(2.2,0,-2.6);B(1.8,.25,1.2,0x6b3f1f,0,.12,0,g);[[-.5,-.3],[0,-.3],[.5,-.3]].forEach(([x,z])=>{B(.14,.3,.14,0xff8a2a,x,.35,z,g);B(.24,.2,.24,0x2fd65a,x,.6,z,g);});[[-.5,.3],[0,.3],[.5,.3]].forEach(([x,z])=>B(.32,.28,.32,0x7be36a,x,.4,z,g));});
+  mk("fountain",g=>{g.position.set(0,0,0);B(1.6,.3,1.6,0xb8c0cc,0,.15,0,g);B(1.2,.1,1.2,0x38b6ff,0,.31,0,g,true);B(.3,.8,.3,0xb8c0cc,0,.6,0,g);const w=B(.18,.5,.18,0x8fd8ff,0,1.2,0,g,true);w.userData.water=1;W3.water=w;});
+  mk("mat",g=>{g.position.set(-.6,0,2.9);B(1.8,.08,1.2,0x3d8bff,0,.04,0,g);B(1.4,.09,.8,0xff4f4f,0,.05,0,g);B(.08,1.4,.08,0xffffff,1,.7,-.5,g);B(.5,.3,.04,0xffffff,.76,1.25,-.5,g);B(.14,.14,.05,0xff4f4f,.76,1.25,-.47,g,true);});
+  mk("tramp",g=>{g.position.set(1.3,0,3);[[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]].forEach(([x,z])=>B(.08,.3,.08,0x9aa3b5,x,.15,z,g));B(1.2,.06,1.2,0x1d2a4a,0,.32,0,g);B(1.3,.08,.08,0x2fd65a,0,.33,.62,g);B(1.3,.08,.08,0x2fd65a,0,.33,-.62,g);B(.08,.08,1.3,0x2fd65a,.62,.33,0,g);B(.08,.08,1.3,0x2fd65a,-.62,.33,0,g);});
+  mk("house",g=>{g.position.set(-3.1,0,-.2);B(1.8,1.4,1.8,0xf4e2c4,0,.7,0,g);B(2,.3,2,0xd94848,0,1.55,0,g);B(1.5,.3,1.5,0xd94848,0,1.85,0,g);B(1,.3,1,0xd94848,0,2.15,0,g);B(.5,.8,.05,0x8a5a2b,.91,.4,0,g);g.children[g.children.length-1].rotation.y=Math.PI/2;B(.05,.4,.4,0x8fd8ff,.91,.9,.55,g);B(.05,.4,.4,0x8fd8ff,.91,.9,-.55,g);});
+  // state
+  Object.assign(W3,{ok:true,T,r,scene,cam,av,body,legL,legR,armL,armR,plats,items,cap,crown,shirtMat,clouds,box,theta:.7,dragging:false,jump:null,idx:0,parts:[]});
+  // camera drag
+  let lx=0;r.domElement.addEventListener("pointerdown",e=>{W3.dragging=true;lx=e.clientX;W3.lastDrag=performance.now();});
+  window.addEventListener("pointerup",()=>{W3.dragging=false;});
+  r.domElement.addEventListener("pointermove",e=>{if(!W3.dragging)return;W3.theta-=(e.clientX-lx)*.01;lx=e.clientX;W3.lastDrag=performance.now();});
+  const resize=()=>{const w=box.clientWidth,h=box.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();};
+  resize();window.addEventListener("resize",resize);
+  syncWorld(true);requestAnimationFrame(loop);
+  }catch(e){box.classList.add("nogl");W3.ok=false;}
+}
+function syncWorld(snap){if(!W3.ok)return;const L=levelInfo();
+  PRIZES.forEach((p,i)=>{const it=W3.items[p.k];if(it){if(i<L.lv&&!it.visible){it.visible=true;if(!snap){it.scale.setScalar(.01);it.userData.grow=0;}}if(i>=L.lv)it.visible=false;}});
+  W3.crown.visible=L.lv>=10;W3.cap.visible=L.lv<10;W3.shirtMat.color.setHex(SHIRTS[Math.min(L.lv,SHIRTS.length-1)%SHIRTS.length]);
+  const k=Math.min(10,Math.floor(L.prog*10));if(snap){W3.idx=k;W3.av.position.copy(W3.plats[k]);}else if(k!==W3.idx)hopTo(k);}
+function hopTo(k){const path=[];const dir=k>W3.idx?1:-1;for(let i=W3.idx+dir;dir>0?i<=k:i>=k;i+=dir)path.push(i);W3.queue=path;nextHop();}
+function nextHop(){if(!W3.queue||!W3.queue.length){W3.jump=null;return;}const to=W3.queue.shift();W3.jump={from:W3.av.position.clone(),to:W3.plats[to].clone(),t:0,i:to};}
+function levelUpFx(){if(!W3.ok)return;const T=W3.T;const at=W3.plats[10];
+  for(let i=0;i<40;i++){const m=new T.Mesh(new T.BoxGeometry(.18,.18,.18),new T.MeshLambertMaterial({color:[0xffd23f,0xff4f4f,0x3d8bff,0x2fd65a,0x9b6bff][i%5]}));m.position.copy(at).add(new T.Vector3(0,1,0));m.userData.v=new T.Vector3((Math.random()-.5)*.2,.15+Math.random()*.15,(Math.random()-.5)*.2);m.userData.life=1.8;W3.scene.add(m);W3.parts.push(m);}}
+let lastT=0;
+function loop(now){requestAnimationFrame(loop);if(!W3.ok||$("#s-home").hidden||document.hidden)return;const dt=Math.min(.05,(now-lastT)/1000||0);lastT=now;const t=now/1000;
+  const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  if(!W3.dragging&&!reduce&&now-(W3.lastDrag||0)>3000)W3.theta+=dt*.08;
+  const R=22,th=W3.theta;W3.cam.position.set(Math.sin(th)*R,11,Math.cos(th)*R);W3.cam.lookAt(0,.8,0);
+  const av=W3.av,j=W3.jump;
+  if(j){j.t+=dt/(reduce?.15:.42);const p=Math.min(1,j.t);av.position.lerpVectors(j.from,j.to,p);av.position.y+=Math.sin(p*Math.PI)*1.1;
+    av.rotation.y=Math.atan2(j.to.x-j.from.x,j.to.z-j.from.z);W3.legL.rotation.x=-.7;W3.legR.rotation.x=.5;W3.armL.rotation.x=-2.4;W3.armR.rotation.x=-2.4;
+    if(p>=1){W3.idx=j.i;if(j.i===10&&W3.pendingLevel){W3.pendingLevel=false;levelUpFx();setTimeout(()=>{W3.idx=0;W3.av.position.copy(W3.plats[0]);syncWorld(false);},900);}nextHop();}}
+  else{av.rotation.y+=((th)-av.rotation.y)*.08;const s=Math.sin(t*2.2);W3.legL.rotation.x=0;W3.legR.rotation.x=0;W3.armL.rotation.x=s*.12;W3.armR.rotation.x=-s*.12;W3.body.position.y=Math.abs(Math.sin(t*2.2))*.03;
+    if(W3.wave>0){W3.wave-=dt;W3.armR.rotation.x=-2.6+Math.sin(t*14)*.4;}}
+  for(const k in W3.items){const it=W3.items[k];if(it.userData.grow!==undefined){it.userData.grow+=dt*1.6;const g=Math.min(1,it.userData.grow);it.scale.setScalar(g<1?g*1.15:1);if(g>=1)delete it.userData.grow;}}
+  const dog=W3.items.dog;if(dog.visible){dog.position.y=Math.max(0,Math.sin(t*5))*.18;dog.rotation.y=Math.sin(t*.7)*.6;}
+  if(W3.water)W3.water.scale.y=1+Math.sin(t*6)*.25;
+  if(W3.flag)W3.flag.rotation.y=Math.sin(t*3)*.25;
+  W3.clouds.forEach((c,i)=>{c.position.x+=dt*.25*(i%2?1:-1);if(c.position.x>14)c.position.x=-14;if(c.position.x<-14)c.position.x=14;});
+  W3.parts=W3.parts.filter(m=>{m.userData.life-=dt;m.position.add(m.userData.v);m.userData.v.y-=dt*.35;m.rotation.x+=.2;m.rotation.y+=.15;if(m.userData.life<=0){W3.scene.remove(m);return false;}return true;});
+  W3.r.render(W3.scene,W3.cam);}
+
+/* ---------- feedback ---------- */
+const PRAISE={
+  water:["שלוק! הגוף שלך אומר תודה 💧","מים זה כוח־על! עוד כוס בדרך לאלוף","מעולה! ככה המוח והשרירים עובדים הכי טוב"],
+  meal:["כל הכבוד שצילמת! אלוף התיעוד 📸","יופי של ארוחה! ממשיכים ככה","איזה כיף לראות מה אכלת היום!"],
+  steps:["הרגליים שלך מכונת אנרגיה! 👟","וואו, איזה הליכון אתה!","כל צעד מקרב את הביצה לבקיעה!"],
+  act:["אלוף ספורט! השרירים שלך מתחזקים 💪","איזה אימון! הביצה התרגשה מזה","ספורטאי אמיתי! ככה בונים כוח"],
+  weight:["תודה שעשית את הבדיקה השבועית! ⭐","בדיקה שבועית הושלמה, כל הכבוד על האחריות!"]
+};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let rewardTimer=null;
+function reward(gain,msg,nudge){
+  const old=$(".reward");if(old)old.remove();
+  const box=el("div",{class:"reward",role:"status"},el("div",{class:"gain",text:"+"+gain+" ⚡"}),el("p",{text:msg}));
+  if(nudge)box.append(el("div",{class:"nudge",text:nudge}));
+  box.addEventListener("click",()=>box.remove());
+  document.body.append(box);confetti();
+  clearTimeout(rewardTimer);rewardTimer=setTimeout(()=>box.remove(),nudge?4200:2600);
+}
+function confetti(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const cols=["#ffd23f","#2fd6a3","#3d8bff","#ff6b6b","#9b6bff"];
+  for(let i=0;i<22;i++){const c=el("div",{class:"conf"});c.style.left=(20+Math.random()*60)+"vw";c.style.background=cols[i%5];c.style.setProperty("--dx",(Math.random()*120-60)+"px");c.style.animationDelay=(Math.random()*.25)+"s";document.body.append(c);setTimeout(()=>c.remove(),1800);}}
+function withEnergy(fn){const before=totalEnergy();fn();const after=totalEnergy();onEnergy(before,after);return Math.max(0,after-before);}
+function onEnergy(before,after){const b=Math.floor(before/LEVEL_COST),a=Math.floor(after/LEVEL_COST);
+  if(a>b&&a>(S.profile.maxLevel||0)){S.profile.maxLevel=a;touchProfile();if(W3.ok){W3.pendingLevel=true;hopTo(10);}setTimeout(()=>showLevel(a),W3.ok?2600:600);}
+  else if(after>before)W3.wave=1.6;}
+
+/* ---------- tips ---------- */
+const TIPS=[
+  {t:"כוח החלבון",b:"חלבון בונה שרירים חזקים לכדורסל ולטאקוונדו. ביצה, יוגורט, עוף, טונה, עדשים וחומוס הם מקורות מעולים."},
+  {t:"צלחת צבעונית",b:"נסה שחצי מהצלחת יהיה ירקות. כמה צבעים אתה מצליח לאסוף בארוחה אחת?"},
+  {t:"מים לפני הכל",b:"צמא? קודם מים. כוס מים ליד המיטה בבוקר זה התחלה מנצחת ליום."},
+  {t:"שינה של אלופים",b:"בזמן שישנים הגוף גדל ומתחזק. לנסות ללכת לישון באותה שעה כל ערב."},
+  {t:"נשנוש חכם",b:"מלפפון, גזר, תפוח או גביע יוגורט נותנים אנרגיה שנשארת הרבה זמן."},
+  {t:"משחק בחוץ",b:"10 דקות של קפיצות, תופסת או זריקות לסל נחשבות! כל תנועה מוסיפה אנרגיה."},
+  {t:"לאט ובכיף",b:"לאכול לאט ולשים לב מתי הבטן אומרת 'די, אני שבע'. זה סוד של ספורטאים."},
+  {t:"ירק סודי",b:"אפשר להחביא ירקות בחביתה, בפסטה או בכריך. ירק בכל ארוחה = בונוס אנרגיה!"},
+  {t:"בקבוק אישי",b:"בקבוק מים בתיק לחוג עוזר לשתות בלי לשים לב. אלופים שותים בהפסקות."},
+  {t:"ארוחת בוקר מנצחת",b:"ביצה או גבינה עם לחם מלא וירק נותנות כוח לכל הבוקר בבית הספר."}
+];
+function tipFor(){const d=S.days[today()];const m=missions(d);
+  if(m[4].cur<1&&new Date().getHours()>=12)return TIPS[0];
+  if(m[3].cur<1&&new Date().getHours()>=13)return TIPS[1];
+  if(m[0].cur<2&&new Date().getHours()>=11)return TIPS[2];
+  const n=Math.floor(Date.now()/86400000);return TIPS[n%TIPS.length];}
+
+/* ---------- render ---------- */
+function renderTop(){$("#hello").textContent="היי "+(S.profile.name||"")+"!";$("#streak").textContent=streak();$("#energyTotal").textContent=fmt(totalEnergy());}
+function renderWorldUI(){const L=levelInfo();$("#lvlNum").textContent="שלב "+L.lv;
+  const bar=$("#eggBar");bar.innerHTML="";const on=Math.floor(L.prog*10);for(let j=0;j<10;j++)bar.append(el("i",{class:j<on?"on":""}));
+  bar.append(el("span",{class:"barlabel",text:fmt(L.cur)+" / "+LEVEL_COST+" ⚡ לשלב הבא"}));
+  const np=$("#nextPrize");np.innerHTML="";const nx=PRIZES[L.lv];
+  if(nx)np.append(el("div",{class:"pe",text:nx.em}),el("div",null,"בשלב "+(L.lv+1)+" תקבל: "+nx.n,el("small",{text:"כל קפיצה על פלטפורמה = עוד 15 אנרגיה. בסוף המסלול מחכה הדגל!"})));
+  else np.append(el("div",{class:"pe",text:"⭐"}),el("div",null,"כל הפרסים נאספו! אתה אלוף העולם",el("small",{text:"ממשיכים לצבור שלבים ולשמור על הרצף"})));
+  if(!W3.pendingLevel)syncWorld(false);}
+function renderMissions(){const box=$("#missions");box.innerHTML="";
+  missions(S.days[today()]).forEach(m=>{const done=m.cur>=m.goal;const pct=Math.min(100,Math.round(m.cur/m.goal*100));
+    const row=el("div",{class:"mission"+(done?" done":"")},el("div",{class:"micon",text:m.ic}),
+      el("div",{class:"mtext"},el("b",{text:m.t}),el("span",{text:fmt(m.cur)+" מתוך "+fmt(m.goal)}),el("div",{class:"mprog"},(()=>{const i=el("i");i.style.width=pct+"%";return i;})())),
+      el("div",{class:"check",text:done?"✓":""}));box.append(row);});
+  const n=missionsDone(S.days[today()]);if(n===5)box.append(el("div",{class:"empty",style:"background:#e3fbe9;color:#16714f",text:"🏆 כל המשימות הושלמו! קיבלת +25 בונוס"}));}
+function renderTip(){const t=tipFor();const c=$("#tipCard");c.innerHTML="";
+  const ic=el("div",{class:"tipicon"});ic.textContent="💡";ic.style.cssText="font-size:2.4rem;display:grid;place-items:center;background:#fff;border:2px solid var(--ink);border-radius:12px";
+  c.append(ic,el("div",null,el("b",{text:"טיפ: "+t.t}),el("p",{text:t.b})));}
+function weighDue(){const last=S.weights.list.length?S.weights.list[S.weights.list.length-1].d:null;
+  if(!last)return true;const diff=(fromKey(today())-fromKey(last))/86400000;
+  if(diff>=7)return true;if(diff>=4&&new Date().getDay()===Number(S.profile.weighDay))return true;return false;}
+function renderLog(){const d=S.days[today()]||{};const g=S.profile.goals;
+  $("#tMeal").textContent=(d.meals||[]).length+" ארוחות היום";$("#tWater").textContent=(d.water||0)+" / "+g.water+" כוסות";
+  $("#tSteps").textContent=fmt(d.steps||0)+" צעדים";$("#tAct").textContent=(d.acts||[]).length+" פעילויות";
+  const list=$("#todayList");list.innerHTML="";let any=false;
+  (d.meals||[]).forEach(m=>{any=true;const src=photoSrc(m);const pic=src?el("img",{src,alt:"תמונת ארוחה"}):el("div",{class:"ph",text:"🍽️"});
+    const tags=el("div");if(m.veg)tags.append(el("span",{class:"tag veg",text:"ירקות"}));if(m.prot)tags.append(el("span",{class:"tag prot",text:"חלבון"}));if(m.fruit)tags.append(el("span",{class:"tag fruit",text:"פרי"}));
+    list.append(el("div",{class:"entry"},pic,el("div",{class:"et"},el("b",{text:MEALS[m.kind]||"ארוחה"}),tags),el("button",{class:"x","aria-label":"מחיקה",text:"✕",onclick:()=>askDelete(()=>{d.meals=d.meals.filter(x=>x.id!==m.id);delete PH[m.id];savePhotos();touchDay(today());renderAll();})})));});
+  (d.acts||[]).forEach(a=>{any=true;const A=ACTS.find(x=>x.k===a.k)||ACTS[ACTS.length-1];
+    list.append(el("div",{class:"entry"},el("div",{class:"ph",text:A.em}),el("div",{class:"et"},el("b",{text:a.name||A.n}),(a.min?a.min+" דקות":"")),el("button",{class:"x","aria-label":"מחיקה",text:"✕",onclick:()=>askDelete(()=>{d.acts=d.acts.filter(x=>x.id!==a.id);touchDay(today());renderAll();})})));});
+  if(d.water){any=true;list.append(el("div",{class:"entry"},el("div",{class:"ph",text:"💧"}),el("div",{class:"et"},el("b",{text:d.water+" כוסות מים"}))));}
+  if(d.steps){any=true;list.append(el("div",{class:"entry"},el("div",{class:"ph",text:"👟"}),el("div",{class:"et"},el("b",{text:fmt(d.steps)+" צעדים"}))));}
+  if(!any)list.append(el("div",{class:"empty",text:"עוד לא הוספת כלום היום. לחץ על אחד הכפתורים למעלה כדי להתחיל לאסוף אנרגיה!"}));}
+function renderPets(){const g=$("#petGrid");g.innerHTML="";const L=levelInfo();
+  $("#petCount").textContent=L.lv?("אספת "+Math.min(L.lv,PRIZES.length)+" מתוך "+PRIZES.length+" פרסים. כל פרס מופיע בעולם שלך!"):"עוד לא אספת פרסים. כל "+LEVEL_COST+" אנרגיה = שלב חדש ופרס חדש בעולם.";
+  PRIZES.forEach((p,i)=>{const got=i<L.lv;const c=el("div",{class:"pet prize"+(got?"":" locked")},el("small",{text:"שלב "+(i+1)}),el("span",{class:"pe",text:p.em}),el("b",{text:got?p.n:"???"}),el("span",{class:"rar "+(got?"r3":"r0"),text:got?"נאסף":"נעול"}));g.append(c);});}
+function renderAll(){renderTop();renderWorldUI();renderMissions();renderTip();$("#weighRemind").hidden=!weighDue();renderLog();renderPets();if(parentOpen)renderReport();}
+
+/* ---------- photos ---------- */
+function photoSrc(m){if(m.url)return m.url;if(m.pid)return "/_blob/"+m.pid;return PH[m.id]||null;}
+function compress(file,max,q){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);c.toBlob(b=>res({blob:b,url:c.toDataURL("image/jpeg",q)}),"image/jpeg",q);};img.onerror=rej;img.src=fr.result;};fr.onerror=rej;fr.readAsDataURL(file);});}
+
+/* ---------- modals ---------- */
+const MEALS={breakfast:"ארוחת בוקר",lunch:"ארוחת צהריים",dinner:"ארוחת ערב",snack:"נשנוש"};
+const ACTS=[{k:"basket",n:"כדורסל",em:"🏀"},{k:"tkd",n:"טאקוונדו",em:"🥋"},{k:"sport",n:"חוג ספורט",em:"🤸"},{k:"bike",n:"אופניים",em:"🚴"},{k:"swim",n:"שחייה",em:"🏊"},{k:"ball",n:"כדורגל / משחק בחוץ",em:"⚽"},{k:"walk",n:"הליכה",em:"🚶"},{k:"dance",n:"ריקוד",em:"💃"},{k:"other",n:"משהו אחר",em:"⭐"}];
+function closeModal(){$("#modalRoot").innerHTML="";}
+function modal(build){closeModal();const sh=el("div",{class:"sheet",role:"dialog","aria-modal":"true"});const m=el("div",{class:"modal",onclick:e=>{if(e.target===m)closeModal();}},sh);build(sh);$("#modalRoot").append(m);const f=sh.querySelector("input,button");if(f&&f.tagName==="INPUT"&&f.type!=="file")f.focus();}
+function actions(sh,okText,okClass,onOk){const ok=el("button",{class:"btn "+okClass,text:okText,onclick:onOk});sh.append(el("div",{class:"sheet-actions"},el("button",{class:"btn white",text:"ביטול",onclick:closeModal}),ok));return ok;}
+function toggleChip(b){b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")==="true"?"false":"true");}
+function askDelete(fn){modal(sh=>{sh.append(el("h3",{text:"למחוק את הרשומה?"}),el("p",{class:"sub",text:"אפשר תמיד להוסיף אותה מחדש."}));actions(sh,"מחיקה","coral",()=>{fn();closeModal();});});}
+
+function openMeal(){modal(sh=>{let kind=defaultMeal(),photo=null;
+  sh.append(el("h3",{text:"📸 צילום ארוחה"}),el("p",{class:"sub",text:"צלם את הצלחת וסמן מה היה בה"}));
+  const drop=el("label",{class:"photo-drop",for:"mealPhoto"},el("span",{text:"📷 לחץ כדי לצלם או לבחור תמונה"}));
+  const inp=el("input",{type:"file",accept:"image/*",capture:"environment",id:"mealPhoto"});drop.append(inp);
+  inp.addEventListener("change",async()=>{const f=inp.files&&inp.files[0];if(!f)return;try{photo=await compress(f,ASSETS?720:360,ASSETS?.75:.6);drop.querySelectorAll("img").forEach(x=>x.remove());drop.prepend(el("img",{src:photo.url,alt:"התמונה שבחרת"}));}catch(e){drop.querySelector("span").textContent="לא הצלחתי לפתוח את התמונה, נסה תמונה אחרת";}});
+  sh.append(drop);
+  const kinds=el("div",{class:"row"});Object.keys(MEALS).forEach(k=>{const b=el("button",{class:"chip","aria-pressed":String(k===kind),text:MEALS[k],onclick:()=>{kind=k;kinds.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));}});kinds.append(b);});
+  sh.append(el("label",{class:"lbl",text:"איזו ארוחה?"}),kinds,el("label",{class:"lbl",text:"מה היה בצלחת?"}));
+  const veg=el("button",{class:"chip v","aria-pressed":"false",text:"🥦 ירקות",onclick:()=>toggleChip(veg)});
+  const prot=el("button",{class:"chip p","aria-pressed":"false",text:"🍗 חלבון (ביצה, עוף, דג, גבינה, קטניות)",onclick:()=>toggleChip(prot)});
+  const fruit=el("button",{class:"chip f","aria-pressed":"false",text:"🍎 פרי",onclick:()=>toggleChip(fruit)});
+  sh.append(el("div",{class:"row"},veg,prot,fruit));
+  const ok=actions(sh,"שמירה ⚡","mint",async()=>{ok.disabled=true;const m={id:uid(),kind,veg:veg.getAttribute("aria-pressed")==="true",prot:prot.getAttribute("aria-pressed")==="true",fruit:fruit.getAttribute("aria-pressed")==="true",t:Date.now()};
+    if(photo){let up=false;if(ASSETS&&photo.blob){try{const a=await ASSETS.upload(photo.blob);m.pid=a.id;m.url=a.url;up=true;}catch(e){}}
+      if(!up){try{const small=photo.url.length>60000?await shrink(photo.url):photo.url;PH[m.id]=small;savePhotos();}catch(e){}}}
+    const gain=withEnergy(()=>{day().meals.push(m);});touchDay(today());closeModal();renderAll();
+    let nudge=null;if(!m.veg&&!m.prot)nudge="בארוחה הבאה נסה להוסיף ירק צבעוני וגם משהו עם חלבון, כמו ביצה או יוגורט. זה בונוס כפול!";else if(!m.veg)nudge="טיפ: ירק אחד בארוחה הבאה (מלפפון, עגבנייה, גזר) נותן עוד +6 אנרגיה 🥦";else if(!m.prot)nudge="טיפ: חלבון בונה שרירים לספורט! ביצה, גבינה, עוף או חומוס 💪";
+    reward(gain,(m.veg&&m.prot)?"צלחת של אלופים! גם ירקות וגם חלבון 🌟":pick(PRAISE.meal),nudge);});
+});}
+function shrink(dataUrl){return new Promise(res=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,300/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.55));};img.src=dataUrl;});}
+function defaultMeal(){const h=new Date().getHours();return h<10?"breakfast":h<16?"lunch":h<18?"snack":"dinner";}
+
+function openWater(){modal(sh=>{const d=day();let n=d.water||0;const g=S.profile.goals.water;
+  sh.append(el("h3",{text:"💧 כמה כוסות שתית היום?"}),el("p",{class:"sub",text:"לחץ על כוס כדי למלא אותה. היעד: "+g+" כוסות"}));
+  const cups=el("div",{class:"cups"});const draw=()=>{cups.innerHTML="";const tot=Math.max(g,n+1,8);for(let i=0;i<Math.min(tot,12);i++){const c=el("button",{class:"cup"+(i<n?" full":""),"aria-label":"כוס "+(i+1),onclick:()=>{n=(i+1===n)?i:i+1;draw();}});cups.append(c);}cnt.textContent=n+" כוסות";};
+  const cnt=el("p",{style:"text-align:center;font-weight:900;font-size:1.3rem;margin:0"});sh.append(cups,cnt);draw();
+  sh.append(el("button",{class:"btn blue wide",text:"+ עוד כוס אחת",onclick:()=>{n=Math.min(15,n+1);draw();}}));
+  actions(sh,"שמירה ⚡","mint",()=>{const before=d.water||0;const gain=withEnergy(()=>{day().water=n;});touchDay(today());closeModal();renderAll();
+    if(n>before){const left=g-n;reward(gain,pick(PRAISE.water),left>0?("עוד "+left+" כוסות ליעד של היום!"):"🎯 הגעת ליעד המים של היום!");}});
+});}
+function openSteps(){modal(sh=>{const d=day();const g=S.profile.goals.steps;
+  sh.append(el("h3",{text:"👟 כמה צעדים עשית היום?"}),el("p",{class:"sub",text:"תסתכל בשעון או בטלפון וכתוב את המספר של היום"}));
+  const inp=el("input",{class:"inp",type:"number",inputmode:"numeric",min:"0",max:"60000",id:"stepsIn",value:d.steps?String(d.steps):"",placeholder:"למשל 6500"});sh.append(inp);
+  const quick=el("div",{class:"row"});[1000,2000,5000].forEach(v=>quick.append(el("button",{class:"chip",text:"+"+fmt(v),onclick:()=>{inp.value=String((Number(inp.value)||0)+v);}})));sh.append(quick);
+  actions(sh,"שמירה ⚡","mint",()=>{const v=Math.max(0,Math.min(60000,Math.round(Number(inp.value)||0)));const before=d.steps||0;const gain=withEnergy(()=>{day().steps=v;});touchDay(today());closeModal();renderAll();
+    if(v>before)reward(gain,pick(PRAISE.steps),v>=g?"🎯 הגעת ליעד הצעדים! קיבלת בונוס +15":("עוד "+fmt(g-v)+" צעדים ליעד. אולי סיבוב קטן בחוץ?"));});
+});}
+function openAct(){modal(sh=>{let sel=null,min=45;
+  sh.append(el("h3",{text:"🏅 איזו פעילות עשית?"}));
+  const grid=el("div",{class:"acts"});ACTS.forEach(a=>{const b=el("button",{class:"chip","aria-pressed":"false",onclick:()=>{sel=a;grid.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));}},el("span",{class:"em",text:a.em}),a.n);grid.append(b);});sh.append(grid);
+  sh.append(el("label",{class:"lbl",text:"כמה זמן?"}));const mins=el("div",{class:"row"});[15,30,45,60,90].forEach(v=>{const b=el("button",{class:"chip","aria-pressed":String(v===min),text:v+" דק׳",onclick:()=>{min=v;mins.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));}});mins.append(b);});sh.append(mins);
+  const ok=actions(sh,"שמירה ⚡","mint",()=>{if(!sel){ok.textContent="בחר פעילות קודם";return;}const a={id:uid(),k:sel.k,min,t:Date.now()};const gain=withEnergy(()=>{day().acts.push(a);});touchDay(today());closeModal();renderAll();
+    reward(gain,sel.k==="tkd"?"קיאפ! לוחם טאקוונדו אמיתי 🥋":sel.k==="basket"?"סל! אלוף כדורסל 🏀":pick(PRAISE.act),"אחרי אימון כדאי לשתות מים ולאכול משהו עם חלבון 💧💪");});
+});}
+function openWeight(){modal(sh=>{
+  sh.append(el("h3",{text:"⭐ הבדיקה השבועית"}),el("p",{class:"sub",text:"עלה על המשקל (עדיף בבוקר) וכתוב את המספר. זה בשביל לעקוב אחרי הגדילה שלך, ומקבלים על זה בונוס!"}));
+  const inp=el("input",{class:"inp",type:"number",inputmode:"decimal",step:"0.1",min:"10",max:"150",id:"wIn",placeholder:"ק״ג"});sh.append(inp);
+  const ok=actions(sh,"שמירה ⚡","purple",()=>{const v=Math.round(Number(inp.value)*10)/10;if(!(v>=10&&v<=150)){ok.textContent="כתוב מספר בק״ג";return;}
+    const t=today();const L=S.weights.list;const ex=L.find(x=>x.d===t);let gain=0;
+    if(ex)ex.kg=v;else{gain=withEnergy(()=>{L.push({d:t,kg:v});L.sort((a,b)=>a.d<b.d?-1:1);});}
+    touchWeights();closeModal();renderAll();reward(gain,pick(PRAISE.weight),"מה שהכי חשוב: לשתות, לזוז ולאכול צבעוני. אתה עושה עבודה מעולה!");});
+});}
+const OPEN={meal:openMeal,water:openWater,steps:openSteps,act:openAct,weight:openWeight};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)OPEN[b.dataset.open]();});
+
+/* ---------- level up ---------- */
+function showLevel(a){const p=PRIZES[a-1];const ov=el("div",{class:"hatch"},el("div",{class:"rays"}));
+  ov.append(el("h3",{text:"עלית לשלב "+a+"!"}),el("div",{class:"lvbig",text:p?p.em:"⭐"}),el("div",{style:"font-family:var(--f-display);font-weight:900;font-size:1.4rem",text:p?("קיבלת: "+p.n):"כוכב אלוף!"}),
+    el("p",{style:"font-weight:700;max-width:300px",text:p?(p.d+". הפרס כבר מחכה לך בעולם!"):"אספת את כל הפרסים וממשיך להיות אלוף!"}),el("button",{class:"btn mint",text:"יש! לראות בעולם",onclick:()=>{ov.remove();showTab("home");renderAll();}}));
+  document.body.append(ov);confetti();}
+
+/* ---------- tabs ---------- */
+let parentOpen=false;
+function showTab(t){document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));
+  ["home","log","pets","parent"].forEach(s=>$("#s-"+s).hidden=s!==t);window.scrollTo(0,0);
+  if(t==="parent"&&!parentOpen)newGate();}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+
+/* ---------- parent ---------- */
+let gateAns=0;
+function newGate(){const a=6+Math.floor(Math.random()*4),b=6+Math.floor(Math.random()*4);gateAns=a*b;$("#gateQ").textContent=a+" × "+b+" = ?";$("#gateA").value="";$("#gateErr").hidden=true;}
+$("#gateGo").addEventListener("click",()=>{if(Number($("#gateA").value)===gateAns){parentOpen=true;$("#gate").hidden=true;$("#parentArea").hidden=false;fillSettings();renderReport();}else{$("#gateErr").hidden=false;newGate();}});
+$("#gateA").addEventListener("keydown",e=>{if(e.key==="Enter")$("#gateGo").click();});
+let period=7;
+document.querySelectorAll("#period button").forEach(b=>b.addEventListener("click",()=>{period=Number(b.dataset.p);document.querySelectorAll("#period button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderReport();}));
+function rangeKeys(n){const t=today();const r=[];for(let i=n-1;i>=0;i--)r.push(addDays(t,-i));return r;}
+function short(k){const d=fromKey(k);return d.getDate()+"/"+(d.getMonth()+1);}
+function compute(n){const ks=rangeKeys(n);const rows=ks.map(k=>{const d=S.days[k]||{};const meals=d.meals||[];return{k,water:d.water||0,steps:d.steps||0,acts:(d.acts||[]),meals:meals.length,veg:meals.filter(m=>m.veg).length,prot:meals.filter(m=>m.prot).length,fruit:meals.filter(m=>m.fruit).length,miss:missionsDone(S.days[k]),logged:!!(d.water||d.steps||(d.acts||[]).length||meals.length)};});
+  const logged=rows.filter(r=>r.logged);const L=logged.length||1;
+  const sum=f=>rows.reduce((a,r)=>a+f(r),0);
+  const actMin=sum(r=>r.acts.reduce((a,x)=>a+(x.min||0),0));const byType={};rows.forEach(r=>r.acts.forEach(a=>{const A=ACTS.find(x=>x.k===a.k);const nm=A?A.n:"אחר";byType[nm]=(byType[nm]||0)+1;}));
+  const meals=sum(r=>r.meals);
+  return{ks,rows,loggedDays:logged.length,avgWater:sum(r=>r.water)/L,avgSteps:sum(r=>r.steps)/L,acts:sum(r=>r.acts.length),actMin,byType,meals,vegPct:meals?sum(r=>r.veg)/meals:0,protPct:meals?sum(r=>r.prot)/meals:0,
+    stepGoalDays:rows.filter(r=>r.steps>=S.profile.goals.steps).length,waterGoalDays:rows.filter(r=>r.water>=S.profile.goals.water).length,fullDays:rows.filter(r=>r.miss===5).length};}
+function renderReport(){const c=compute(period);const prev=compute(period*2);const g=S.profile.goals;
+  $("#rangeLbl").textContent=short(c.ks[0])+" עד "+short(c.ks[c.ks.length-1])+" · דניאל תיעד "+c.loggedDays+" מתוך "+period+" ימים";
+  const st=$("#stats");st.innerHTML="";
+  const tile=(k,v,u)=>st.append(el("div",{class:"stat"},el("div",{class:"k",text:k}),el("div",{class:"v"},v,u?el("small",{text:" "+u}):null)));
+  tile("ממוצע צעדים ביום",fmt(Math.round(c.avgSteps)));tile("ממוצע כוסות מים",c.avgWater.toFixed(1),"מתוך "+g.water);
+  tile("פעילויות ספורט",c.acts,c.actMin?fmt(c.actMin)+" דק׳":"");tile("ארוחות שתועדו",c.meals);
+  tile("ארוחות עם ירקות",Math.round(c.vegPct*100)+"%");tile("ארוחות עם חלבון",Math.round(c.protPct*100)+"%");
+  // insights
+  const ins=$("#insights");ins.innerHTML="";const add=t=>ins.append(el("li",{text:t}));
+  if(!c.loggedDays){add("עוד אין נתונים לתקופה הזו. ברגע שדניאל יתחיל לתעד, יופיעו כאן מגמות והמלצות.");}
+  else{
+    // compare to previous same-length period
+    const prevRows=prev.rows.slice(0,period);const pl=prevRows.filter(r=>r.logged);
+    if(pl.length>=2){const ps=pl.reduce((a,r)=>a+r.steps,0)/pl.length;if(c.avgSteps>ps*1.05)add("ממוצע הצעדים עלה בהשוואה לתקופה הקודמת ("+fmt(Math.round(ps))+" ← "+fmt(Math.round(c.avgSteps))+"). כדאי להגיד לו כמה זה מרשים!");else if(c.avgSteps<ps*.9)add("ממוצע הצעדים ירד מעט לעומת התקופה הקודמת. הליכה משפחתית קצרה בערב יכולה לעזור.");}
+    add("יעד הצעדים הושג ב־"+c.stepGoalDays+" ימים, ויעד המים ב־"+c.waterGoalDays+" ימים.");
+    if(c.meals){if(c.vegPct<.5)add("ירקות הופיעו ב־"+Math.round(c.vegPct*100)+"% מהארוחות. אפשר לחזק: ירק חתוך זמין על השולחן לפני כל ארוחה.");else add("ירקות הופיעו ב־"+Math.round(c.vegPct*100)+"% מהארוחות. יפה מאוד!");
+      if(c.protPct<.4)add("חלבון הופיע רק ב־"+Math.round(c.protPct*100)+"% מהארוחות. ביצה, יוגורט, גבינה או קטניות בארוחת הבוקר יכולים לשפר את זה.");}
+    const types=Object.entries(c.byType).sort((a,b)=>b[1]-a[1]);if(types.length)add("פעילויות: "+types.map(([k,v])=>k+" ×"+v).join(", ")+".");else add("לא תועדה פעילות ספורט בתקופה הזו.");
+    if(c.fullDays)add("ב־"+c.fullDays+" ימים דניאל השלים את כל 5 המשימות 🏆");
+  }
+  barChart($("#chSteps"),$("#rdSteps"),c.rows.map(r=>({k:r.k,v:r.steps})),g.steps,"צעדים","#e0a800");
+  barChart($("#chWater"),$("#rdWater"),c.rows.map(r=>({k:r.k,v:r.water})),g.water,"כוסות","#2aa3ea");
+  weightChart();
+  // gallery
+  const gal=$("#gallery");gal.innerHTML="";let any=0;c.ks.slice().reverse().forEach(k=>{((S.days[k]||{}).meals||[]).forEach(m=>{const src=photoSrc(m);if(!src)return;any++;const tags=[m.veg?"ירקות":null,m.prot?"חלבון":null].filter(Boolean).join(" · ");gal.append(el("figure",null,el("img",{src,alt:MEALS[m.kind]||"ארוחה",loading:"lazy"}),el("figcaption",{text:short(k)+(tags?" · "+tags:"")})));});});
+  if(!any)gal.append(el("div",{class:"empty",style:"grid-column:1/-1",text:"אין עדיין תמונות בתקופה הזו."}));
+  // table
+  const tb=el("table");tb.append(el("thead",null,el("tr",null,...["תאריך","מים","צעדים","ספורט","ארוחות","ירקות","חלבון","משימות"].map(h=>el("th",{text:h})))));
+  const body=el("tbody");c.rows.slice().reverse().forEach(r=>body.append(el("tr",null,...[short(r.k)+" "+DAYS[fromKey(r.k).getDay()],r.water,fmt(r.steps),r.acts.length?r.acts.map(a=>(ACTS.find(x=>x.k===a.k)||{n:"אחר"}).n).join(", "):"–",r.meals,r.veg,r.prot,r.miss+"/5"].map(v=>el("td",{text:String(v)})))));tb.append(body);$("#tbl").innerHTML="";$("#tbl").append(tb);
+}
+const NS="http://www.w3.org/2000/svg";
+function svgEl(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+function barChart(box,read,data,goal,unit,color){box.innerHTML="";const W=340,H=170,pl=36,pr=8,pt=12,pb=24;const max=Math.max(goal*1.15,...data.map(d=>d.v),1);
+  const nice=niceMax(max);const sv=svgEl("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":unit+" לפי יום"});
+  const y=v=>pt+(H-pt-pb)*(1-v/nice);
+  [0,.5,1].forEach(f=>{const v=nice*f;sv.append(svgEl("line",{x1:pl,x2:W-pr,y1:y(v),y2:y(v),stroke:"#dbe4f3","stroke-width":1}));const t=svgEl("text",{x:pl-4,y:y(v)+4,"text-anchor":"end","font-size":10,fill:"#4a587a"});t.textContent=v>=1000?Math.round(v/1000)+"K":String(Math.round(v*10)/10);sv.append(t);});
+  const gy=y(goal);sv.append(svgEl("line",{x1:pl,x2:W-pr,y1:gy,y2:gy,stroke:"#1d2a4a","stroke-width":1.5,"stroke-dasharray":"4 3"}));const gt=svgEl("text",{x:W-pr,y:gy-4,"text-anchor":"end","font-size":10,"font-weight":700,fill:"#1d2a4a"});gt.textContent="יעד";sv.append(gt);
+  const n=data.length,slot=(W-pl-pr)/n,bw=Math.max(3,Math.min(22,slot-2));
+  // RTL reading: newest on the left (end), oldest at right? Keep chronological left->right for chart convention.
+  data.forEach((d,i)=>{const x=pl+i*slot+(slot-bw)/2;const h=Math.max(0,H-pb-y(d.v));
+    if(d.v>0){const r=Math.min(4,bw/2,h);sv.append(svgEl("path",{d:`M${x},${H-pb} V${H-pb-h+r} Q${x},${H-pb-h} ${x+r},${H-pb-h} H${x+bw-r} Q${x+bw},${H-pb-h} ${x+bw},${H-pb-h+r} V${H-pb} Z`,fill:d.v>=goal?color:color+"99"}));}
+    const hit=svgEl("rect",{x:pl+i*slot,y:pt,width:slot,height:H-pt-pb,fill:"transparent",style:"cursor:pointer"});hit.addEventListener("click",()=>{read.textContent=short(d.k)+": "+fmt(d.v)+" "+unit+(d.v>=goal?" ✓ יעד הושג":"");});hit.addEventListener("mouseenter",()=>{read.textContent=short(d.k)+": "+fmt(d.v)+" "+unit;});sv.append(hit);
+    if(n<=14||i%3===0){const t=svgEl("text",{x:pl+i*slot+slot/2,y:H-8,"text-anchor":"middle","font-size":9,fill:"#4a587a"});t.textContent=n<=7?DAYS[fromKey(d.k).getDay()]:fromKey(d.k).getDate();sv.append(t);}});
+  box.append(sv);read.textContent="לחצו על עמודה כדי לראות את הערך";}
+function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v)));const m=v/p;return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p;}
+function weightChart(){const box=$("#chWeight"),read=$("#rdWeight");box.innerHTML="";const L=S.weights.list.slice(-12);
+  if(!L.length){box.append(el("div",{class:"empty",text:"עוד אין בדיקות שבועיות. התזכורת מופיעה לדניאל במסך הבית פעם בשבוע."}));read.textContent="";return;}
+  const W=340,H=150,pl=36,pr=14,pt=14,pb=24;const vs=L.map(x=>x.kg);let lo=Math.min(...vs),hi=Math.max(...vs);if(hi-lo<2){const m=(hi+lo)/2;lo=m-1;hi=m+1;}lo=Math.floor(lo);hi=Math.ceil(hi);
+  const sv=svgEl("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"משקל שבועי"});const y=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo));const x=i=>L.length===1?(pl+W-pr)/2:pl+i*(W-pl-pr)/(L.length-1);
+  [lo,(lo+hi)/2,hi].forEach(v=>{sv.append(svgEl("line",{x1:pl,x2:W-pr,y1:y(v),y2:y(v),stroke:"#dbe4f3"}));const t=svgEl("text",{x:pl-4,y:y(v)+4,"text-anchor":"end","font-size":10,fill:"#4a587a"});t.textContent=(Math.round(v*10)/10).toString();sv.append(t);});
+  if(L.length>1)sv.append(svgEl("polyline",{points:L.map((p,i)=>x(i)+","+y(p.kg)).join(" "),fill:"none",stroke:"#7246d6","stroke-width":2,"stroke-linejoin":"round"}));
+  L.forEach((p,i)=>{const last=i===L.length-1;sv.append(svgEl("circle",{cx:x(i),cy:y(p.kg),r:last?6:4,fill:"#7246d6",stroke:"#fff","stroke-width":2}));
+    const t=svgEl("text",{x:x(i),y:H-8,"text-anchor":"middle","font-size":9,fill:"#4a587a"});t.textContent=short(p.d);if(L.length<=6||i%2===0||last)sv.append(t);
+    const hit=svgEl("circle",{cx:x(i),cy:y(p.kg),r:16,fill:"transparent",style:"cursor:pointer"});hit.addEventListener("click",()=>{read.textContent=short(p.d)+": "+p.kg+" ק״ג";});sv.append(hit);});
+  box.append(sv);const f=L[0],l=L[L.length-1];read.textContent=L.length>1?("מ־"+short(f.d)+" ("+f.kg+") עד "+short(l.d)+" ("+l.kg+" ק״ג)"):("בדיקה אחרונה: "+l.kg+" ק״ג");}
+
+function csv(){const c=compute(period);const head=["תאריך","יום","כוסות מים","צעדים","פעילויות","דקות פעילות","ארוחות","ארוחות עם ירקות","ארוחות עם חלבון","ארוחות עם פרי","משימות שהושלמו","משקל (ק\"ג)"];
+  const W={};S.weights.list.forEach(w=>W[w.d]=w.kg);
+  const lines=[head].concat(c.rows.map(r=>[r.k,DAYS[fromKey(r.k).getDay()],r.water,r.steps,r.acts.map(a=>(ACTS.find(x=>x.k===a.k)||{n:"אחר"}).n).join(" + "),r.acts.reduce((a,x)=>a+(x.min||0),0),r.meals,r.veg,r.prot,r.fruit,r.miss,W[r.k]||""]));
+  return "﻿"+lines.map(l=>l.map(v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(",")).join("\n");}
+function summary(){const c=compute(period);const g=S.profile.goals;const types=Object.entries(c.byType).map(([k,v])=>k+" ×"+v).join(", ")||"אין";
+  return `סיכום ${period===7?"שבועי":period===14?"דו־שבועי":"חודשי"} של ${S.profile.name} (${short(c.ks[0])}–${short(c.ks[c.ks.length-1])})
+ימים עם תיעוד: ${c.loggedDays}/${period}
+צעדים בממוצע: ${fmt(Math.round(c.avgSteps))} (יעד ${fmt(g.steps)}, הושג ב־${c.stepGoalDays} ימים)
+מים בממוצע: ${c.avgWater.toFixed(1)} כוסות (יעד ${g.water})
+ספורט: ${c.acts} פעילויות, ${c.actMin} דקות (${types})
+ארוחות: ${c.meals}, עם ירקות ${Math.round(c.vegPct*100)}%, עם חלבון ${Math.round(c.protPct*100)}%
+ימים עם כל המשימות: ${c.fullDays}`;}
+$("#dlCsv").addEventListener("click",async()=>{const msg=$("#exportMsg");let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null;}catch(e){}
+  if(!dl){try{const b=new Blob([csv()],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="daniel-report-"+today()+".csv";document.body.append(a);a.click();a.remove();msg.textContent="הקובץ ירד להורדות.";}catch(e){msg.textContent="לא הצלחתי לשמור קובץ כאן. אפשר להשתמש בכפתור ההעתקה.";}return;}
+  try{await dl.save({filename:"daniel-report-"+today()+".csv",data:csv()});msg.textContent="הקובץ נשמר.";}catch(e){msg.textContent=e&&e.code==="declined"?"השמירה בוטלה.":"לא הצלחתי לשמור את הקובץ כאן. אפשר להשתמש בכפתור ההעתקה.";}});
+$("#copySum").addEventListener("click",()=>{const t=summary();const msg=$("#exportMsg");const fb=()=>{const ta=$("#sumFallback");ta.hidden=false;ta.value=t;ta.focus();ta.select();msg.textContent="סמנו את הטקסט והעתיקו.";};
+  try{navigator.clipboard.writeText(t).then(()=>{msg.textContent="הסיכום הועתק. אפשר להדביק בווטסאפ.";},fb);}catch(e){fb();}});
+function fillSettings(){$("#setName").value=S.profile.name;$("#setWater").value=S.profile.goals.water;$("#setSteps").value=S.profile.goals.steps;$("#setVeg").value=S.profile.goals.veg;$("#setDay").value=String(S.profile.weighDay);}
+$("#saveSet").addEventListener("click",()=>{const p=S.profile;p.name=($("#setName").value||"דניאל").slice(0,20);p.goals.water=Math.max(1,Math.min(15,Number($("#setWater").value)||6));p.goals.steps=Math.max(1000,Math.min(30000,Number($("#setSteps").value)||8000));p.goals.veg=Math.max(1,Math.min(5,Number($("#setVeg").value)||2));p.weighDay=Number($("#setDay").value);touchProfile();renderAll();$("#saveSet").textContent="נשמר ✓";setTimeout(()=>$("#saveSet").textContent="שמירת הגדרות",1500);});
+
+/* ---------- boot ---------- */
+initWorld();
+renderAll();
+// refresh at midnight / when returning to the app
+let lastDay=today();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&today()!==lastDay){lastDay=today();renderAll();}});
+})();
+</script>
+
+</body>
+</html>
