@@ -511,6 +511,7 @@ function initWorld(){
   B(.66,.18,.66,0x4a2c1a,0,2.12,0,body);B(.66,.4,.12,0x4a2c1a,0,1.92,-.28,body);B(.12,.2,.5,0x4a2c1a,-.29,1.98,-.06,body);B(.12,.2,.5,0x4a2c1a,.29,1.98,-.06,body);
   const cap=new T.Group();cap.position.set(0,2.24,0);body.add(cap);B(.7,.14,.7,0xff4f4f,0,0,0,cap);B(.5,.06,.3,0xff4f4f,0,-.05,.45,cap);
   const crown=new T.Group();crown.position.set(0,2.3,0);body.add(crown);B(.6,.18,.6,0xffc93c,0,0,0,crown);[[-.22,-.22],[.22,-.22],[-.22,.22],[.22,.22]].forEach(([x,z])=>B(.14,.18,.14,0xffc93c,x,.17,z,crown));crown.visible=false;
+  const trophy=new T.Group();trophy.position.set(0,3.05,0);body.add(trophy);B(.5,.12,.5,0x8a5a2b,0,0,0,trophy);B(.14,.3,.14,0xffc93c,0,.2,0,trophy);B(.56,.5,.56,0xffc93c,0,.58,0,trophy);B(.12,.3,.12,0xffc93c,-.36,.62,0,trophy);B(.12,.3,.12,0xffc93c,.36,.62,0,trophy);B(.3,.08,.3,0xfff1a8,0,.86,0,trophy,true);trophy.visible=false;
   body.scale.setScalar(.8);
   // prizes
   const items={};const mk=(k,fn)=>{const g=new T.Group();fn(g);g.visible=false;scene.add(g);items[k]=g;};
@@ -526,7 +527,7 @@ function initWorld(){
   mk("tramp",g=>{g.position.set(1.3,0,3);[[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]].forEach(([x,z])=>B(.08,.3,.08,0x9aa3b5,x,.15,z,g));B(1.2,.06,1.2,0x1d2a4a,0,.32,0,g);B(1.3,.08,.08,0x2fd65a,0,.33,.62,g);B(1.3,.08,.08,0x2fd65a,0,.33,-.62,g);B(.08,.08,1.3,0x2fd65a,.62,.33,0,g);B(.08,.08,1.3,0x2fd65a,-.62,.33,0,g);});
   mk("house",g=>{g.position.set(-3.1,0,-.2);B(1.8,1.4,1.8,0xf4e2c4,0,.7,0,g);B(2,.3,2,0xd94848,0,1.55,0,g);B(1.5,.3,1.5,0xd94848,0,1.85,0,g);B(1,.3,1,0xd94848,0,2.15,0,g);B(.5,.8,.05,0x8a5a2b,.91,.4,0,g);g.children[g.children.length-1].rotation.y=Math.PI/2;B(.05,.4,.4,0x8fd8ff,.91,.9,.55,g);B(.05,.4,.4,0x8fd8ff,.91,.9,-.55,g);});
   // state
-  Object.assign(W3,{ok:true,T,r,scene,cam,av,body,legL,legR,armL,armR,plats,items,cap,crown,shirtMat,clouds,box,theta:.7,dragging:false,jump:null,idx:0,parts:[]});
+  Object.assign(W3,{ok:true,T,r,scene,cam,av,body,legL,legR,armL,armR,plats,items,cap,crown,trophy,shirtMat,clouds,box,theta:.7,dragging:false,jump:null,idx:0,parts:[]});
   // camera drag
   let lx=0;r.domElement.addEventListener("pointerdown",e=>{W3.dragging=true;lx=e.clientX;W3.lastDrag=performance.now();});
   window.addEventListener("pointerup",()=>{W3.dragging=false;});
@@ -536,10 +537,12 @@ function initWorld(){
   syncWorld(true);requestAnimationFrame(loop);
   }catch(e){box.classList.add("nogl");W3.ok=false;}
 }
+function dailyPath(){const d=S.days[today()]||{};const g=S.profile.goals.steps;const st=d.steps||0;const sp=(d.acts||[]).length>0;
+  const done=st>=g&&sp;const k=done?10:Math.min(9,Math.floor(Math.min(1,st/g)*8)+(sp?2:0));return{k,st,g,sp,done};}
 function syncWorld(snap){if(!W3.ok)return;const L=levelInfo();
   PRIZES.forEach((p,i)=>{const it=W3.items[p.k];if(it){if(i<L.lv&&!it.visible){it.visible=true;if(!snap){it.scale.setScalar(.01);it.userData.grow=0;}}if(i>=L.lv)it.visible=false;}});
   W3.crown.visible=L.lv>=10;W3.cap.visible=L.lv<10;W3.shirtMat.color.setHex(SHIRTS[Math.min(L.lv,SHIRTS.length-1)%SHIRTS.length]);
-  const k=Math.min(10,Math.floor(L.prog*10));if(snap){W3.idx=k;W3.av.position.copy(W3.plats[k]);}else if(k!==W3.idx)hopTo(k);}
+  const k=dailyPath().k;if(snap){W3.queue=[];W3.jump=null;W3.idx=k;W3.av.position.copy(W3.plats[k]);if(k===10){S.profile.flagDay=today();saveLocal();}}else if(k!==W3.idx)hopTo(k);}
 function hopTo(k){const path=[];const dir=k>W3.idx?1:-1;for(let i=W3.idx+dir;dir>0?i<=k:i>=k;i+=dir)path.push(i);W3.queue=path;nextHop();}
 function nextHop(){if(!W3.queue||!W3.queue.length){W3.jump=null;return;}const to=W3.queue.shift();W3.jump={from:W3.av.position.clone(),to:W3.plats[to].clone(),t:0,i:to};}
 function levelUpFx(){if(!W3.ok)return;const T=W3.T;const at=W3.plats[10];
@@ -548,12 +551,13 @@ let lastT=0;
 function loop(now){requestAnimationFrame(loop);if(!W3.ok||$("#s-home").hidden||document.hidden)return;const dt=Math.min(.05,(now-lastT)/1000||0);lastT=now;const t=now/1000;
   const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
   if(!W3.dragging&&!reduce&&now-(W3.lastDrag||0)>3000)W3.theta+=dt*.08;
-  const R=22,th=W3.theta;W3.cam.position.set(Math.sin(th)*R,11,Math.cos(th)*R);W3.cam.lookAt(0,.8,0);
+  const R=22,th=W3.theta;const ap=W3.av.position;W3.tx=(W3.tx||0)+((ap.x*.45)-(W3.tx||0))*.05;W3.tz=(W3.tz||0)+((ap.z*.45)-(W3.tz||0))*.05;W3.ty=(W3.ty||0)+((ap.y*.6)-(W3.ty||0))*.05;W3.cam.position.set(W3.tx+Math.sin(th)*R,11+W3.ty,W3.tz+Math.cos(th)*R);W3.cam.lookAt(W3.tx,.8+W3.ty,W3.tz);
   const av=W3.av,j=W3.jump;
-  if(j){j.t+=dt/(reduce?.15:.42);const p=Math.min(1,j.t);av.position.lerpVectors(j.from,j.to,p);av.position.y+=Math.sin(p*Math.PI)*1.1;
+  if(j){W3.trophy.visible=false;j.t+=dt/(reduce?.15:.42);const p=Math.min(1,j.t);av.position.lerpVectors(j.from,j.to,p);av.position.y+=Math.sin(p*Math.PI)*1.1;
     av.rotation.y=Math.atan2(j.to.x-j.from.x,j.to.z-j.from.z);W3.legL.rotation.x=-.7;W3.legR.rotation.x=.5;W3.armL.rotation.x=-2.4;W3.armR.rotation.x=-2.4;
-    if(p>=1){W3.idx=j.i;if(j.i===10&&W3.pendingLevel){W3.pendingLevel=false;levelUpFx();setTimeout(()=>{W3.idx=0;W3.av.position.copy(W3.plats[0]);syncWorld(false);},900);}nextHop();}}
+    if(p>=1){W3.idx=j.i;if(j.i===10&&!(W3.queue&&W3.queue.length)){levelUpFx();if(S.profile.flagDay!==today()){S.profile.flagDay=today();touchProfile();setTimeout(flagCelebrate,700);}}nextHop();}}
   else{av.rotation.y+=((th)-av.rotation.y)*.08;const s=Math.sin(t*2.2);W3.legL.rotation.x=0;W3.legR.rotation.x=0;W3.armL.rotation.x=s*.12;W3.armR.rotation.x=-s*.12;W3.body.position.y=Math.abs(Math.sin(t*2.2))*.03;
+    W3.trophy.visible=W3.idx===10;if(W3.idx===10){W3.armL.rotation.x=Math.PI;W3.armR.rotation.x=Math.PI;W3.body.position.y=Math.abs(Math.sin(t*4))*.25;W3.trophy.rotation.y=Math.sin(t*2)*.4;}
     if(W3.wave>0){W3.wave-=dt;W3.armR.rotation.x=-2.6+Math.sin(t*14)*.4;}}
   for(const k in W3.items){const it=W3.items[k];if(it.userData.grow!==undefined){it.userData.grow+=dt*1.6;const g=Math.min(1,it.userData.grow);it.scale.setScalar(g<1?g*1.15:1);if(g>=1)delete it.userData.grow;}}
   const dog=W3.items.dog;if(dog.visible){dog.position.y=Math.max(0,Math.sin(t*5))*.18;dog.rotation.y=Math.sin(t*.7)*.6;}
@@ -585,7 +589,7 @@ function confetti(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)ret
   for(let i=0;i<22;i++){const c=el("div",{class:"conf"});c.style.left=(20+Math.random()*60)+"vw";c.style.background=cols[i%5];c.style.setProperty("--dx",(Math.random()*120-60)+"px");c.style.animationDelay=(Math.random()*.25)+"s";document.body.append(c);setTimeout(()=>c.remove(),1800);}}
 function withEnergy(fn){const before=totalEnergy();fn();const after=totalEnergy();onEnergy(before,after);return Math.max(0,after-before);}
 function onEnergy(before,after){const b=Math.floor(before/LEVEL_COST),a=Math.floor(after/LEVEL_COST);
-  if(a>b&&a>(S.profile.maxLevel||0)){S.profile.maxLevel=a;touchProfile();if(W3.ok){W3.pendingLevel=true;hopTo(10);}setTimeout(()=>showLevel(a),W3.ok?2600:600);}
+  if(a>b&&a>(S.profile.maxLevel||0)){S.profile.maxLevel=a;touchProfile();setTimeout(()=>showLevel(a),900);}
   else if(after>before)W3.wave=1.6;}
 
 /* ---------- tips ---------- */
@@ -610,10 +614,10 @@ function tipFor(){const d=S.days[today()];const m=missions(d);
 /* ---------- render ---------- */
 function renderTop(){$("#hello").textContent="היי "+(S.profile.name||"")+"!";$("#streak").textContent=streak();$("#energyTotal").textContent=fmt(totalEnergy());}
 function renderWorldUI(){const L=levelInfo();$("#lvlNum").textContent="שלב "+L.lv;
-  const bar=$("#eggBar");bar.innerHTML="";const on=Math.floor(L.prog*10);for(let j=0;j<10;j++)bar.append(el("i",{class:j<on?"on":""}));
-  bar.append(el("span",{class:"barlabel",text:fmt(L.cur)+" / "+LEVEL_COST+" ⚡ לשלב הבא"}));
+  const P=dailyPath();const bar=$("#eggBar");bar.innerHTML="";for(let j=0;j<10;j++)bar.append(el("i",{class:j<P.k?"on":""}));
+  bar.append(el("span",{class:"barlabel",text:P.done?"🏆 הגעת לדגל של היום!":("👟 "+fmt(P.st)+"/"+fmt(P.g)+"  ·  🏅 ספורט "+(P.sp?"✓":"✗"))}));
   const np=$("#nextPrize");np.innerHTML="";const nx=PRIZES[L.lv];
-  if(nx)np.append(el("div",{class:"pe",text:nx.em}),el("div",null,"בשלב "+(L.lv+1)+" תקבל: "+nx.n,el("small",{text:"כל קפיצה על פלטפורמה = עוד 15 אנרגיה. בסוף המסלול מחכה הדגל!"})));
+  if(nx)np.append(el("div",{class:"pe",text:nx.em}),el("div",null,"בשלב "+(L.lv+1)+" תקבל: "+nx.n,el("small",{text:"עוד "+(LEVEL_COST-L.cur)+" ⚡ לפרס. המסלול: עשה ספורט ו־"+fmt(S.profile.goals.steps)+" צעדים כדי להגיע לדגל ולהניף גביע!"})));
   else np.append(el("div",{class:"pe",text:"⭐"}),el("div",null,"כל הפרסים נאספו! אתה אלוף העולם",el("small",{text:"ממשיכים לצבור שלבים ולשמור על הרצף"})));
   if(!W3.pendingLevel)syncWorld(false);}
 function renderMissions(){const box=$("#missions");box.innerHTML="";
@@ -855,6 +859,10 @@ function renderHome(){const d=S.days[today()]||{};const g=S.profile.goals;const 
   const tip=$("#sumTip");const low=Object.keys(NUT).filter(k=>t[k]<NUT[k].ref*.6);
   tip.textContent=!dayHasFood(d)?"צלם את מה שאתה אוכל, והסיכום יתמלא לבד.":low.length?("💡 עד סוף היום אפשר להוסיף: "+NUT[low[0]].tip+"."):"🌟 יום תזונה מעולה!";}
 
+function flagCelebrate(){const ov=el("div",{class:"hatch"},el("div",{class:"rays"}));
+  ov.append(el("h3",{text:"הגעת לדגל של היום!"}),el("div",{class:"lvbig",text:"🏆"}),el("p",{style:"font-weight:800;font-size:1.1rem;max-width:300px",text:"עשית ספורט וגם "+fmt(S.profile.goals.steps)+" צעדים. אלוף אמיתי! מחר מתחילים מסלול חדש."}),
+    el("button",{class:"btn mint",text:"יש! 🏆",onclick:()=>ov.remove()}));document.body.append(ov);confetti();setTimeout(confetti,500);}
+
 /* ---------- level up ---------- */
 function showLevel(a){const p=PRIZES[a-1];const ov=el("div",{class:"hatch"},el("div",{class:"rays"}));
   ov.append(el("h3",{text:"עלית לשלב "+a+"!"}),el("div",{class:"lvbig",text:p?p.em:"⭐"}),el("div",{style:"font-family:var(--f-display);font-weight:900;font-size:1.4rem",text:p?("קיבלת: "+p.n):"כוכב אלוף!"}),
@@ -965,7 +973,7 @@ $("#saveSet").addEventListener("click",()=>{trySaveKey();const p=S.profile;p.nam
 initWorld();
 renderAll();
 // refresh at midnight / when returning to the app
-let lastDay=today();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&today()!==lastDay){lastDay=today();renderAll();}});
+let lastDay=today();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&today()!==lastDay){lastDay=today();syncWorld(true);renderAll();}});
 })();
 </script>
 
