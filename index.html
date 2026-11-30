@@ -117,6 +117,18 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .mealtext input{flex:1;min-width:0;border:0;font-size:1rem;font-weight:700;padding:8px;background:transparent;outline:none}
 .micbtn{flex:none;width:42px;height:42px;border:2px solid var(--ink);border-radius:10px;background:#ffe27a;font-size:1.2rem}
 .micbtn.on{background:var(--coral);animation:wiggle .6s infinite}
+.daypick{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.daypick b{font-family:var(--f-display);font-weight:900;font-size:1.05rem;text-align:center;flex:1}
+.daytot{background:#fff4c7;border:2px solid var(--ink);border-radius:12px;padding:10px;font-weight:700;font-size:.9rem;line-height:1.6;font-variant-numeric:tabular-nums}
+.daytot .big{font-family:var(--f-display);font-weight:900;font-size:1.5rem}
+.daymeals{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.dm{border:2px solid var(--card-edge);border-radius:12px;padding:10px;background:var(--panel)}
+.dm .hd{display:flex;justify-content:space-between;gap:8px;font-weight:900}
+.dm .hd .tm{font-variant-numeric:tabular-nums;background:var(--ink);color:#fff;border-radius:8px;padding:1px 8px;font-size:.85rem}
+.dm .ds{font-size:.85rem;color:var(--ink-soft);margin:4px 0}
+.dm table{margin-top:6px;font-size:.8rem}
+.dm td,.dm th{padding:4px 3px}
+.dm .nut{font-size:.78rem;color:var(--ink-soft);margin-top:6px;line-height:1.5;font-variant-numeric:tabular-nums}
 .undo{display:block;margin:10px auto 0;border:2px solid var(--ink);background:#fff;border-radius:10px;padding:6px 12px;font-weight:800;font-size:.85rem}
 .busy{position:fixed;inset:0;z-index:65;background:rgba(20,30,60,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;font-weight:900;font-size:1.2rem;text-align:center;padding:20px}
 .spinblock{width:56px;height:56px;background:var(--gold);border:4px solid var(--ink);border-radius:8px;animation:spinb 1s ease-in-out infinite}
@@ -357,6 +369,12 @@ th{font-weight:800;background:var(--panel)}
       <p class="sub" id="gateErr" style="margin-top:8px" hidden>הקוד לא נכון.</p>
     </div>
     <div id="parentArea" hidden style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <h2>🍽️ מה דניאל אכל</h2>
+        <div class="daypick"><button class="btn small white" id="dayPrev" aria-label="יום קודם">→</button><b id="dayLbl"></b><button class="btn small white" id="dayNext" aria-label="יום הבא">←</button></div>
+        <div class="daytot" id="dayTot"></div>
+        <div id="dayMeals" class="daymeals"></div>
+      </div>
       <div class="card">
         <h2>דוח מגמות</h2>
         <div class="seg" id="period">
@@ -860,7 +878,7 @@ async function logMeal(file,text){text=(text||"").trim();
   busy(false);
   if(!items.length){reward(0,file?"לא מצאתי אוכל בתמונה 🤔":"לא הבנתי מה אכלת 🤔",file?"נסה לצלם שוב, כך שכל הצלחת תיכנס לתמונה.":"נסה לכתוב יותר פרטים, למשל: פיתה עם שניצל וסלט.");return;}
   $("#mealDesc").value="";
-  const t=mealTotals({items});const m={id:uid(),kind:defaultMeal(),items,veg:items.some(x=>x.cat==="veg"),prot:t.p>=6||items.some(x=>x.cat==="prot"),fruit:items.some(x=>x.cat==="fruit"),t:Date.now()};
+  const t=mealTotals({items});const m={id:uid(),kind:defaultMeal(),desc:text||undefined,src:file?"photo":"text",items,veg:items.some(x=>x.cat==="veg"),prot:t.p>=6||items.some(x=>x.cat==="prot"),fruit:items.some(x=>x.cat==="fruit"),t:Date.now()};
   const gain=withEnergy(()=>{day().meals.push(m);});touchDay(today());renderAll();
   let nudge;if(!m.veg&&!m.prot)nudge="בארוחה הבאה נסה להוסיף ירק צבעוני וגם משהו עם חלבון, כמו ביצה או יוגורט 🥦🥚";else if(!m.veg)nudge="טיפ: ירק אחד בארוחה הבאה (מלפפון, עגבנייה, גזר) נותן עוד אנרגיה 🥦";else if(!m.prot)nudge="טיפ: חלבון בונה שרירים לספורט! ביצה, גבינה, עוף או חומוס 💪";else nudge="צלחת של אלופים! גם ירקות וגם חלבון 🌟";
   rewardUndo(gain,"זיהיתי: "+items.map(x=>x.n).join(", ")+" · "+fmt(Math.round(t.kcal))+" קלוריות, "+Math.round(t.p)+" גרם חלבון",nudge,()=>{const d=day();d.meals=d.meals.filter(x=>x.id!==m.id);touchDay(today());});}
@@ -908,7 +926,27 @@ function compute(n){const ks=rangeKeys(n);const rows=ks.map(k=>{const d=S.days[k
   const meals=sum(r=>r.meals);const fd=rows.filter(r=>r.food);const FL=fd.length||1;const avgN={};NK.forEach(k=>avgN[k]=fd.reduce((a,r)=>a+r.nut[k],0)/FL);
   return{ks,rows,foodDays:fd.length,avgN,loggedDays:logged.length,avgWater:sum(r=>r.water)/L,avgSteps:sum(r=>r.steps)/L,acts:sum(r=>r.acts.length),actMin,byType,meals,vegPct:meals?sum(r=>r.veg)/meals:0,protPct:meals?sum(r=>r.prot)/meals:0,
     stepGoalDays:rows.filter(r=>r.steps>=S.profile.goals.steps).length,waterGoalDays:rows.filter(r=>r.water>=S.profile.goals.water).length,fullDays:rows.filter(r=>r.miss===5).length};}
-function renderReport(){const c=compute(period);const prev=compute(period*2);const g=S.profile.goals;
+let dayOff=0;
+function r1(x){return x<10?Math.round(x*10)/10:Math.round(x);}
+function renderDayMeals(){const k=addDays(today(),-dayOff);const d=S.days[k]||{};const DN=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
+  $("#dayLbl").textContent=(dayOff===0?"היום":dayOff===1?"אתמול":"יום "+DN[fromKey(k).getDay()])+" · "+short(k);$("#dayNext").disabled=dayOff===0;
+  const t=dayTotals(d);const meals=(d.meals||[]).slice().sort((a,b)=>(a.t||0)-(b.t||0));
+  const tot=$("#dayTot");tot.innerHTML="";tot.append(el("div",{class:"big",text:fmt(Math.round(t.kcal))+" קלוריות"}),
+    el("div",{text:"חלבון "+r1(t.p)+" ג׳ · סיבים "+r1(t.fib)+" ג׳ · סידן "+r1(t.ca)+" מ״ג · ברזל "+r1(t.fe)+" מ״ג · ויטמין C "+r1(t.c)+" מ״ג · ויטמין A "+r1(t.a)+" מק״ג"}),
+    el("div",{text:"💧 "+(d.water||0)+" כוסות · 👟 "+fmt(d.steps||0)+" צעדים · 🏅 ספורט: "+((d.acts||[]).length?(d.acts.map(a=>a.t?new Date(a.t).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}):"").filter(Boolean).join(", ")||"כן"):"לא")}));
+  const box=$("#dayMeals");box.innerHTML="";
+  if(!meals.length){box.append(el("div",{class:"empty",text:"לא נרשמו ארוחות ביום הזה."}));return;}
+  meals.forEach(m=>{const mt=mealTotals(m);const tm=m.t?new Date(m.t).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}):"";
+    const c=el("div",{class:"dm"},el("div",{class:"hd"},el("span",{text:(m.src==="text"?"📝 ":"📸 ")+(MEALS[m.kind]||"ארוחה")}),el("span",{class:"tm",text:tm})));
+    if(m.desc)c.append(el("div",{class:"ds",text:"דניאל כתב: "+m.desc}));
+    if((m.items||[]).length){const tb=el("table");tb.append(el("thead",null,el("tr",null,...["מאכל","מנה","קלוריות","חלבון ג׳"].map(h=>el("th",{text:h})))));const bd=el("tbody");
+      m.items.forEach(it=>bd.append(el("tr",null,el("td",{text:it.n}),el("td",{text:(it.por||"")+(it.q&&it.q!==1?" ×"+it.q:"")}),el("td",{text:String(Math.round(it.v.kcal*(it.q||1)))}),el("td",{text:String(r1(it.v.p*(it.q||1)))}))));
+      tb.append(bd);c.append(el("div",{class:"tbl-wrap"},tb),el("div",{class:"nut",text:"סה״כ: "+fmt(Math.round(mt.kcal))+" קלוריות · חלבון "+r1(mt.p)+" ג׳ · סיבים "+r1(mt.fib)+" ג׳ · סידן "+r1(mt.ca)+" מ״ג · ברזל "+r1(mt.fe)+" מ״ג · ויטמין C "+r1(mt.c)+" מ״ג · ויטמין A "+r1(mt.a)+" מק״ג"}));}
+    else c.append(el("div",{class:"ds",text:"לא חושבו ערכים לארוחה הזו (בלי זיהוי)."}));
+    box.append(c);});}
+$("#dayPrev").addEventListener("click",()=>{dayOff=Math.min(60,dayOff+1);renderDayMeals();});
+$("#dayNext").addEventListener("click",()=>{dayOff=Math.max(0,dayOff-1);renderDayMeals();});
+function renderReport(){renderDayMeals();const c=compute(period);const prev=compute(period*2);const g=S.profile.goals;
   $("#rangeLbl").textContent=short(c.ks[0])+" עד "+short(c.ks[c.ks.length-1])+" · דניאל תיעד "+c.loggedDays+" מתוך "+period+" ימים";
   const st=$("#stats");st.innerHTML="";
   const tile=(k,v,u)=>st.append(el("div",{class:"stat"},el("div",{class:"k",text:k}),el("div",{class:"v"},v,u?el("small",{text:" "+u}):null)));
